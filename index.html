@@ -475,6 +475,35 @@
       font-size: 12px;
     }
 
+    .leaderboard-mode-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 13px;
+    }
+
+    .leaderboard-mode-tab {
+      min-height: 34px;
+      padding: 0 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .leaderboard-mode-tab[aria-pressed="true"] {
+      border-color: rgb(106 255 197 / 38%);
+      background: rgb(106 255 197 / 8%);
+      color: var(--mint);
+    }
+
+    .leaderboard-mode-tab:focus-visible {
+      outline: 2px solid var(--mint);
+      outline-offset: 2px;
+    }
+
     .leaderboard-list {
       display: grid;
       gap: 6px;
@@ -690,7 +719,7 @@
                 <input id="nickname" name="nickname" type="text" maxlength="20" autocomplete="nickname" required>
                 <button class="primary-button" id="submit-score" type="submit">Submit score</button>
               </div>
-              <p class="score-form-note">Scores are public. Nicknames are tied to this browser; existing names are reserved. Modes share the leaderboard.</p>
+              <p class="score-form-note">Scores are public. Nicknames are tied to this browser; existing names are reserved.</p>
               <p id="score-submit-status" role="status" aria-live="polite"></p>
             </form>
             <p class="score-form-note" id="score-setup-message" hidden></p>
@@ -720,8 +749,13 @@
       </summary>
       <div class="leaderboard-content">
         <div class="leaderboard-actions">
-          <p>Top scores from players everywhere</p>
+          <p id="leaderboard-mode-description">Top 10 personal bests in Endless mode</p>
           <button class="icon-button" id="refresh-leaderboard" type="button" aria-label="Refresh leaderboard" title="Refresh leaderboard">↻</button>
+        </div>
+        <div class="leaderboard-mode-tabs" role="group" aria-label="Leaderboard game mode">
+          <button class="leaderboard-mode-tab" type="button" data-leaderboard-mode="endless" aria-pressed="true">Endless</button>
+          <button class="leaderboard-mode-tab" type="button" data-leaderboard-mode="timed" aria-pressed="false">Timed</button>
+          <button class="leaderboard-mode-tab" type="button" data-leaderboard-mode="obstacles" aria-pressed="false">Obstacles</button>
         </div>
         <ol class="leaderboard-list" id="leaderboard-list" aria-live="polite"></ol>
         <p class="leaderboard-message" id="leaderboard-message" role="status">Open leaderboard to load current rankings.</p>
@@ -761,6 +795,8 @@
       const scoreSetupMessage = document.querySelector("#score-setup-message");
       const leaderboardList = document.querySelector("#leaderboard-list");
       const leaderboardMessage = document.querySelector("#leaderboard-message");
+      const leaderboardModeDescription = document.querySelector("#leaderboard-mode-description");
+      const leaderboardModeButtons = document.querySelectorAll("[data-leaderboard-mode]");
       const refreshLeaderboardButton = document.querySelector("#refresh-leaderboard");
       const leaderboardDetails = document.querySelector("#leaderboard");
       const leaderboardToggle = document.querySelector("#leaderboard-toggle");
@@ -779,7 +815,17 @@
         timed: "Collect as much as possible before the 60-second timer runs out.",
         obstacles: "Collect food while avoiding the blocks, walls, and your own tail."
       };
-      let currentMode = modeSelect.value;
+      const bestKey = (mode) => `neon-snake-best-${mode}`;
+      const legacyBest = Number(localStorage.getItem("neon-snake-best") || 0);
+      const bestScores = {
+        endless: Number(localStorage.getItem(bestKey("endless")) || legacyBest),
+        timed: Number(localStorage.getItem(bestKey("timed")) || 0),
+        obstacles: Number(localStorage.getItem(bestKey("obstacles")) || 0)
+      };
+      const modeLabels = { endless: "Endless", timed: "Timed", obstacles: "Obstacles" };
+      let activeMode = modeSelect.value;
+      let leaderboardMode = "endless";
+      let leaderboardRequestId = 0;
       let timeRemaining = timedDuration;
       let previousFrameTimestamp = 0;
       let obstacles = [];
@@ -789,7 +835,7 @@
       let directionChanged = false;
       let food;
       let score = 0;
-      let best = Number(localStorage.getItem("neon-snake-best") || 0);
+      let best = bestScores[modeSelect.value];
       let interval = initialInterval;
       let lastStep = 0;
       let animationFrame = 0;
@@ -808,12 +854,21 @@
       }
 
       function updateModeDisplay() {
-        currentMode = modeSelect.value;
-        const timed = currentMode === "timed";
+        const selectedMode = modeSelect.value;
+        const timed = selectedMode === "timed";
+        best = bestScores[selectedMode];
+        bestEl.textContent = String(best).padStart(3, "0");
         timeStat.hidden = !timed;
         scorebar.classList.toggle("has-timer", timed);
         timeRemainingEl.textContent = formatTime(timedDuration);
-        modeDescription.textContent = modeDescriptions[currentMode];
+        modeDescription.textContent = modeDescriptions[selectedMode];
+      }
+
+      function updateLeaderboardModeDisplay() {
+        leaderboardModeButtons.forEach((button) => {
+          button.setAttribute("aria-pressed", String(button.dataset.leaderboardMode === leaderboardMode));
+        });
+        leaderboardModeDescription.textContent = `Top 10 personal bests in ${modeLabels[leaderboardMode]} mode`;
       }
       nicknameInput.value = localStorage.getItem("neon-snake-nickname") || "";
 
@@ -840,6 +895,8 @@
       }
 
       async function loadLeaderboard() {
+        const requestId = ++leaderboardRequestId;
+        const requestedMode = leaderboardMode;
         if (!hasSupabaseConfig()) {
           leaderboardList.replaceChildren();
           leaderboardMessage.textContent = "Connect a Supabase project to load the global leaderboard. Setup steps are in README.md.";
@@ -850,7 +907,8 @@
         try {
           const url = new URL("/rest/v1/snake_leaderboard", SUPABASE_URL);
           url.search = new URLSearchParams({
-            select: "id,nickname,score,created_at",
+            select: "id,nickname,score,created_at,mode",
+            mode: `eq.${requestedMode}`,
             order: "score.desc,created_at.asc",
             limit: "10"
           }).toString();
@@ -862,6 +920,7 @@
 
           const scores = await response.json();
           if (!Array.isArray(scores)) throw new Error("Supabase returned an invalid leaderboard response.");
+          if (requestId !== leaderboardRequestId) return [];
           leaderboardList.replaceChildren();
           let previousScore = null;
           let rank = 0;
@@ -888,6 +947,7 @@
           leaderboardMessage.textContent = scores.length ? "" : "No scores yet. Be the first to make the leaderboard!";
           return scores;
         } catch (error) {
+          if (requestId !== leaderboardRequestId) return [];
           leaderboardList.replaceChildren();
           leaderboardMessage.textContent = `Couldn't load the leaderboard: ${error.message}`;
           return [];
@@ -942,10 +1002,12 @@
         scoreSubmitting = false;
         scoreSubmitted = false;
         interval = initialInterval;
-        currentMode = modeSelect.value;
+        activeMode = modeSelect.value;
+        best = bestScores[activeMode];
+        bestEl.textContent = String(best).padStart(3, "0");
         timeRemaining = timedDuration;
         previousFrameTimestamp = 0;
-        obstacles = currentMode === "obstacles" ? generateObstacles(startY) : [];
+        obstacles = activeMode === "obstacles" ? generateObstacles(startY) : [];
         food = randomFood();
         scoreEl.textContent = "000";
         speedEl.textContent = "1×";
@@ -1084,8 +1146,10 @@
           }
           if (score > best) {
             best = score;
+            bestScores[activeMode] = best;
             bestEl.textContent = String(best).padStart(3, "0");
-            localStorage.setItem("neon-snake-best", String(best));
+            localStorage.setItem(bestKey(activeMode), String(best));
+            localStorage.setItem("neon-snake-best", String(Math.max(...Object.values(bestScores))));
           }
           announcer.textContent = `Score ${score}. Speed ${speedEl.textContent}.`;
         } else {
@@ -1098,7 +1162,7 @@
         previousFrameTimestamp = timestamp;
         animationFrame = requestAnimationFrame(loop);
         if (state === "playing") {
-          if (currentMode === "timed") {
+          if (activeMode === "timed") {
             timeRemaining = Math.max(0, timeRemaining - frameDelta);
             timeRemainingEl.textContent = formatTime(timeRemaining);
             if (timeRemaining === 0) endGame();
@@ -1214,7 +1278,8 @@
             body: JSON.stringify({
               p_nickname: nickname,
               p_score: score,
-              p_owner_token: getPlayerToken()
+              p_owner_token: getPlayerToken(),
+              p_mode: activeMode
             })
           });
           const result = await response.json();
@@ -1229,6 +1294,8 @@
 
           localStorage.setItem("neon-snake-nickname", nickname);
           scoreSubmitted = true;
+          leaderboardMode = activeMode;
+          updateLeaderboardModeDisplay();
           const scores = await loadLeaderboard();
           let confirmation;
           if (leaderboardMessage.textContent.startsWith("Couldn't load")) {
@@ -1277,6 +1344,13 @@
       leaderboardDetails.addEventListener("toggle", () => {
         leaderboardToggle.setAttribute("aria-expanded", String(leaderboardDetails.open));
         if (leaderboardDetails.open) void loadLeaderboard();
+      });
+      leaderboardModeButtons.forEach((button) => {
+        button.addEventListener("click", () => {
+          leaderboardMode = button.dataset.leaderboardMode;
+          updateLeaderboardModeDisplay();
+          if (leaderboardDetails.open) void loadLeaderboard();
+        });
       });
       refreshLeaderboardButton.addEventListener("click", (event) => {
         event.stopPropagation();
@@ -1336,6 +1410,7 @@
       });
 
       updateModeDisplay();
+      updateLeaderboardModeDisplay();
       resetGame();
       draw();
       startButton.focus({ preventScroll: true });

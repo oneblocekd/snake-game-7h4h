@@ -6,11 +6,31 @@ create table if not exists public.snake_scores (
     and nickname !~ '[[:cntrl:]]'
   ),
   score integer not null check (score > 0),
+  mode text not null default 'endless'
+    check (mode in ('endless', 'timed', 'obstacles')),
   created_at timestamptz not null default now()
 );
 
-create index if not exists snake_scores_leaderboard_idx
-  on public.snake_scores (score desc, created_at asc);
+alter table public.snake_scores
+  add column if not exists mode text not null default 'endless';
+
+do $mode_constraint$
+begin
+  if not exists (
+    select 1
+    from pg_constraint
+    where conrelid = 'public.snake_scores'::regclass
+      and conname = 'snake_scores_mode_check'
+  ) then
+    alter table public.snake_scores
+      add constraint snake_scores_mode_check
+      check (mode in ('endless', 'timed', 'obstacles'));
+  end if;
+end
+$mode_constraint$;
+
+create index if not exists snake_scores_mode_leaderboard_idx
+  on public.snake_scores (mode, score desc, created_at asc);
 
 alter table public.snake_scores enable row level security;
 
@@ -31,12 +51,12 @@ revoke all on sequence public.snake_scores_id_seq from anon;
 create or replace view public.snake_leaderboard
 with (security_invoker = true)
 as
-select id, nickname, score, created_at
+select id, nickname, score, created_at, mode
 from (
-  select distinct on (lower(btrim(nickname)))
-    id, nickname, score, created_at
+  select distinct on (mode, lower(btrim(nickname)))
+    id, nickname, score, created_at, mode
   from public.snake_scores
-  order by lower(btrim(nickname)), score desc, created_at asc, id asc
+  order by mode, lower(btrim(nickname)), score desc, created_at asc, id asc
 ) personal_bests;
 
 grant select on public.snake_leaderboard to anon;
@@ -65,7 +85,8 @@ on conflict (nickname_key) do nothing;
 create or replace function public.submit_snake_score(
   p_nickname text,
   p_score integer,
-  p_owner_token text
+  p_owner_token text,
+  p_mode text
 )
 returns jsonb
 language plpgsql
@@ -77,6 +98,7 @@ declare
   nickname_key_value text;
   supplied_token_hash text;
   stored_token_hash text;
+  clean_mode text;
 begin
   clean_nickname := btrim(p_nickname);
   if p_nickname is null
@@ -89,6 +111,12 @@ begin
 
   if p_score is null or p_score <= 0 then
     raise exception 'Score must be greater than zero.' using errcode = '22023';
+  end if;
+
+  clean_mode := lower(btrim(p_mode));
+  if clean_mode is null or clean_mode not in ('endless', 'timed', 'obstacles') then
+    raise exception 'Game mode must be endless, timed, or obstacles.'
+      using errcode = '22023';
   end if;
 
   if p_owner_token is null or p_owner_token !~ '^[0-9a-f]{64}$' then
@@ -111,13 +139,30 @@ begin
     return jsonb_build_object('status', 'name_taken');
   end if;
 
-  insert into public.snake_scores (nickname, score)
-  values (clean_nickname, p_score);
+  insert into public.snake_scores (nickname, score, mode)
+  values (clean_nickname, p_score, clean_mode);
 
   return jsonb_build_object('status', 'ok');
 end;
 $function$;
 
+create or replace function public.submit_snake_score(
+  p_nickname text,
+  p_score integer,
+  p_owner_token text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $legacy_function$
+begin
+  return public.submit_snake_score(p_nickname, p_score, p_owner_token, 'endless');
+end;
+$legacy_function$;
+
+revoke all on function public.submit_snake_score(text, integer, text, text) from public, anon, authenticated;
+grant execute on function public.submit_snake_score(text, integer, text, text) to anon;
 revoke all on function public.submit_snake_score(text, integer, text) from public, anon, authenticated;
 grant execute on function public.submit_snake_score(text, integer, text) to anon;
 
@@ -130,3 +175,5 @@ begin
   end if;
 end
 $cleanup$;
+
+notify pgrst, 'reload schema';
