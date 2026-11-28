@@ -481,87 +481,6 @@
       font-size: 11px;
     }
 
-    .creator-tools {
-      margin-top: 12px;
-      padding: 14px 16px;
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      background: rgb(11 18 24 / 65%);
-    }
-
-    .creator-tools summary {
-      color: var(--muted);
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .creator-tools summary:focus-visible {
-      outline: 2px solid var(--mint);
-      outline-offset: 4px;
-      border-radius: 4px;
-    }
-
-    .creator-tools p {
-      margin: 10px 0;
-      color: var(--muted);
-      font-size: 12px;
-      line-height: 1.5;
-    }
-
-    .creator-form {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
-    .creator-form input {
-      min-width: 180px;
-      min-height: 40px;
-      flex: 1;
-      padding: 0 11px;
-      border: 1px solid var(--line);
-      border-radius: 9px;
-      background: var(--page);
-      color: var(--text);
-      font: inherit;
-      font-size: 13px;
-    }
-
-    .creator-form input:focus-visible {
-      outline: 2px solid var(--mint);
-      outline-offset: 2px;
-    }
-
-    .creator-form button {
-      min-height: 40px;
-      padding: 0 12px;
-      border: 1px solid rgb(255 95 145 / 35%);
-      border-radius: 9px;
-      background: rgb(255 95 145 / 10%);
-      color: #ff9fbb;
-      font: inherit;
-      font-size: 12px;
-      font-weight: 650;
-      cursor: pointer;
-    }
-
-    .creator-form button:hover {
-      background: rgb(255 95 145 / 17%);
-    }
-
-    .creator-form button:disabled {
-      cursor: wait;
-      opacity: .6;
-    }
-
-    #creator-status {
-      min-height: 1em;
-      margin: 9px 0 0;
-      color: var(--muted);
-      font-size: 12px;
-    }
-
     .sr-only {
       position: absolute;
       width: 1px;
@@ -638,6 +557,7 @@
         grid-template-rows: repeat(2, 48px);
       }
       .dpad button { touch-action: none; }
+      canvas { aspect-ratio: 1 / 1; }
     }
 
     @media (max-width: 390px) {
@@ -697,7 +617,7 @@
                 <input id="nickname" name="nickname" type="text" maxlength="20" autocomplete="nickname" required>
                 <button class="primary-button" id="submit-score" type="submit">Submit score</button>
               </div>
-              <p class="score-form-note">Your nickname and score will be public.</p>
+              <p class="score-form-note">Scores are public. Nicknames are tied to this browser; existing names are reserved.</p>
               <p id="score-submit-status" role="status" aria-live="polite"></p>
             </form>
             <p class="score-form-note" id="score-setup-message" hidden></p>
@@ -735,22 +655,15 @@
         <p class="leaderboard-note">No sign-in required. Nicknames and scores are public.</p>
       </div>
     </details>
-    <details class="creator-tools">
-      <summary>Creator tools</summary>
-      <p>Reset the shared leaderboard and clear this device’s saved best score and nickname. This cannot be undone.</p>
-      <form class="creator-form" id="creator-form">
-        <label class="sr-only" for="creator-code">Creator access code</label>
-        <input id="creator-code" name="creator-code" type="password" minlength="32" autocomplete="current-password" placeholder="Enter creator access code" required>
-        <button id="creator-reset-button" type="submit">Clear leaderboard &amp; reset game</button>
-      </form>
-      <p id="creator-status" role="status" aria-live="polite"></p>
-    </details>
     <div class="sr-only" id="announcer" aria-live="polite"></div>
   </main>
 
   <script>
     (() => {
       const canvas = document.querySelector("#game");
+      if (window.matchMedia("(max-width: 520px), (hover: none) and (pointer: coarse)").matches) {
+        canvas.height = canvas.width;
+      }
       const ctx = canvas.getContext("2d");
       const scoreEl = document.querySelector("#score");
       const bestEl = document.querySelector("#best");
@@ -773,17 +686,13 @@
       const refreshLeaderboardButton = document.querySelector("#refresh-leaderboard");
       const leaderboardDetails = document.querySelector("#leaderboard");
       const leaderboardToggle = document.querySelector("#leaderboard-toggle");
-      const creatorForm = document.querySelector("#creator-form");
-      const creatorCodeInput = document.querySelector("#creator-code");
-      const creatorResetButton = document.querySelector("#creator-reset-button");
-      const creatorStatus = document.querySelector("#creator-status");
-
       const SUPABASE_URL = "https://djasjkocltpttoxtyidx.supabase.co";
       const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_Xul8JihJUFlsAG0jCx2k6A_AO3kb83S";
+      const PLAYER_TOKEN_KEY = "neon-snake-player-token";
 
       const columns = 30;
-      const rows = 20;
       const cell = canvas.width / columns;
+      const rows = canvas.height / cell;
       const initialInterval = 150;
       const minInterval = 68;
       let snake;
@@ -813,6 +722,17 @@
           apikey: SUPABASE_PUBLISHABLE_KEY,
           ...extra
         };
+      }
+
+      function getPlayerToken() {
+        let token = localStorage.getItem(PLAYER_TOKEN_KEY);
+        if (!token) {
+          const bytes = new Uint8Array(32);
+          crypto.getRandomValues(bytes);
+          token = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+          localStorage.setItem(PLAYER_TOKEN_KEY, token);
+        }
+        return token;
       }
 
       async function loadLeaderboard() {
@@ -879,11 +799,12 @@
       }
 
       function resetGame() {
+        const startY = Math.floor(rows / 2);
         snake = [
-          { x: 14, y: 10 },
-          { x: 13, y: 10 },
-          { x: 12, y: 10 },
-          { x: 11, y: 10 }
+          { x: 14, y: startY },
+          { x: 13, y: startY },
+          { x: 12, y: startY },
+          { x: 11, y: startY }
         ];
         direction = { x: 1, y: 0 };
         nextDirection = { x: 1, y: 0 };
@@ -1115,22 +1036,26 @@
         scoreSubmitStatus.textContent = "Submitting your score…";
 
         try {
-          localStorage.setItem("neon-snake-nickname", nickname);
-          const response = await fetch(new URL("/rest/v1/snake_scores", SUPABASE_URL), {
+          const response = await fetch(new URL("/rest/v1/rpc/submit_snake_score", SUPABASE_URL), {
             method: "POST",
-            headers: supabaseHeaders({
-              "Content-Type": "application/json",
-              Prefer: "return=representation"
-            }),
-            body: JSON.stringify({ nickname, score })
+            headers: supabaseHeaders({ "Content-Type": "application/json" }),
+            body: JSON.stringify({
+              p_nickname: nickname,
+              p_score: score,
+              p_owner_token: getPlayerToken()
+            })
           });
-          const details = await response.text();
-          if (!response.ok) throw new Error(details || `Request failed (${response.status})`);
-          const created = JSON.parse(details);
-          if (!Array.isArray(created) || !created[0]) {
-            throw new Error("Supabase did not confirm the submitted score.");
+          const result = await response.json();
+          if (!response.ok) throw new Error(result.message || `Request failed (${response.status})`);
+          if (result.status === "name_taken") {
+            scoreSubmitStatus.textContent = "That nickname is already taken. Choose a different one.";
+            nicknameInput.focus();
+            nicknameInput.select();
+            return;
           }
+          if (result.status !== "ok") throw new Error("Supabase did not confirm the submitted score.");
 
+          localStorage.setItem("neon-snake-nickname", nickname);
           scoreSubmitted = true;
           const scores = await loadLeaderboard();
           let confirmation;
@@ -1161,51 +1086,15 @@
         }
       }
 
-      async function resetAsCreator(event) {
-        event.preventDefault();
-        const code = creatorCodeInput.value.trim();
-        if (code.length < 32) {
-          creatorStatus.textContent = "Enter the creator access code.";
-          return;
-        }
-        if (!window.confirm("Clear all shared leaderboard scores and reset this device’s saved game data? This cannot be undone.")) {
-          return;
-        }
-
-        creatorResetButton.disabled = true;
-        creatorStatus.textContent = "Verifying code and resetting…";
-        try {
-          const response = await fetch(new URL("/rest/v1/rpc/reset_snake_game", SUPABASE_URL), {
-            method: "POST",
-            headers: supabaseHeaders({ "Content-Type": "application/json" }),
-            body: JSON.stringify({ p_code: code })
-          });
-          const result = await response.json();
-          if (!response.ok) throw new Error(result.message || `Request failed (${response.status})`);
-          if (result !== true) {
-            creatorStatus.textContent = "That creator code wasn't accepted.";
-            creatorCodeInput.select();
-            return;
-          }
-
-          localStorage.removeItem("neon-snake-best");
-          localStorage.removeItem("neon-snake-nickname");
-          creatorStatus.textContent = "Leaderboard cleared. Resetting this game…";
-          window.location.reload();
-        } catch (error) {
-          creatorStatus.textContent = `Couldn't reset the game: ${error.message}`;
-        } finally {
-          creatorResetButton.disabled = false;
-        }
-      }
-
       startButton.addEventListener("click", () => {
         if (state === "paused") pauseGame();
         else startGame();
       });
       pauseButton.addEventListener("click", pauseGame);
       scoreForm.addEventListener("submit", submitScore);
-      creatorForm.addEventListener("submit", resetAsCreator);
+      nicknameInput.addEventListener("input", () => {
+        if (scoreSubmitStatus.textContent.includes("already taken")) scoreSubmitStatus.textContent = "";
+      });
       leaderboardDetails.addEventListener("toggle", () => {
         leaderboardToggle.setAttribute("aria-expanded", String(leaderboardDetails.open));
         if (leaderboardDetails.open) void loadLeaderboard();
