@@ -2,6 +2,16 @@
 
 A no-build, no-dependency canvas snake game hosted on GitHub Pages.
 
+## Game modes
+
+Choose a mode before starting a run:
+
+- **Endless** keeps the classic rules: survive as long as possible without hitting a wall or yourself.
+- **Timed** gives you 60 seconds to score as much as you can.
+- **Obstacles** adds randomly placed blocks that end the run on collision.
+
+Scores from every mode use the same global leaderboard.
+
 ## Global leaderboard
 
 The global leaderboard is backed by the `neon-snake-leaderboard` Supabase project. Its schema and row-level security policies are in [`supabase/schema.sql`](supabase/schema.sql). The app uses Supabase's REST API with a public publishable key and needs no client library or build step.

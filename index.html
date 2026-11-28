@@ -111,6 +111,8 @@
       margin-bottom: 12px;
     }
 
+    .scorebar.has-timer { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
     .stat {
       min-height: 68px;
       padding: 12px 16px;
@@ -136,8 +138,55 @@
       line-height: 1;
     }
 
+    .stat[hidden] { display: none; }
     #score { color: var(--mint); }
     #speed { color: #d7e5eb; }
+
+    .mode-picker {
+      display: grid;
+      grid-template-columns: auto minmax(145px, 190px) minmax(0, 1fr);
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+      padding: 9px 12px;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      background: linear-gradient(145deg, rgb(17 27 36 / 95%), rgb(11 18 24 / 95%));
+    }
+
+    .mode-picker label {
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 650;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    .mode-picker select {
+      min-width: 0;
+      min-height: 36px;
+      padding: 0 10px;
+      border: 1px solid #293b45;
+      border-radius: 8px;
+      background: #091117;
+      color: var(--text);
+      font: inherit;
+      font-size: 13px;
+    }
+
+    .mode-picker select:focus-visible {
+      outline: 2px solid var(--mint);
+      outline-offset: 2px;
+    }
+
+    .mode-picker select:disabled { cursor: not-allowed; opacity: .7; }
+
+    .mode-description {
+      margin: 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.4;
+    }
 
     .board-frame {
       overflow: hidden;
@@ -517,6 +566,12 @@
       }
 
       .status-pill { color: #486069; }
+      .mode-picker { background: linear-gradient(145deg, #fff, #f7fbfa); }
+      .mode-picker select {
+        border-color: #d2dfe0;
+        background: #f6f9f9;
+        color: #30464d;
+      }
       .stat { background: linear-gradient(145deg, #fff, #f7fbfa); }
       .board-frame {
         border-color: #d3e0e1;
@@ -547,6 +602,11 @@
       .scorebar { gap: 7px; }
       .stat { min-height: 62px; padding: 10px 11px; }
       .stat-value { font-size: 17px; }
+      .mode-picker {
+        grid-template-columns: auto minmax(120px, 1fr);
+        gap: 8px;
+      }
+      .mode-description { grid-column: 1 / -1; }
       .toolbar { align-items: flex-start; }
       .hint { max-width: 72%; }
       .dpad { display: grid; }
@@ -569,6 +629,8 @@
       .scorebar { gap: 6px; }
       .stat { min-height: 58px; padding: 9px; }
       .stat-value { font-size: 16px; }
+      .scorebar.has-timer .stat { padding: 8px 5px; }
+      .scorebar.has-timer .stat-label { font-size: 9px; letter-spacing: .05em; }
       .hint { font-size: 11px; }
       .leaderboard { padding: 14px; }
       .leaderboard-row { grid-template-columns: 32px minmax(0, 1fr) auto; gap: 7px; }
@@ -597,10 +659,21 @@
       <div class="status-pill"><span class="status-dot" aria-hidden="true"></span><span id="status">Ready to play</span></div>
     </header>
 
-    <section class="scorebar" aria-label="Game stats">
+    <div class="mode-picker">
+      <label for="game-mode">Mode</label>
+      <select id="game-mode" aria-describedby="mode-description">
+        <option value="endless">Endless</option>
+        <option value="timed">Timed · 60 seconds</option>
+        <option value="obstacles">Obstacles</option>
+      </select>
+      <p class="mode-description" id="mode-description" aria-live="polite">Survive as long as you can. The run ends if you hit a wall or yourself.</p>
+    </div>
+
+    <section class="scorebar" id="scorebar" aria-label="Game stats">
       <div class="stat"><span class="stat-label">Score</span><span class="stat-value" id="score">000</span></div>
       <div class="stat"><span class="stat-label">Best</span><span class="stat-value" id="best">000</span></div>
       <div class="stat"><span class="stat-label">Speed</span><span class="stat-value" id="speed">1×</span></div>
+      <div class="stat" id="time-stat" hidden><span class="stat-label">Time</span><span class="stat-value" id="time-remaining">1:00</span></div>
     </section>
 
     <div class="board-frame">
@@ -617,7 +690,7 @@
                 <input id="nickname" name="nickname" type="text" maxlength="20" autocomplete="nickname" required>
                 <button class="primary-button" id="submit-score" type="submit">Submit score</button>
               </div>
-              <p class="score-form-note">Scores are public. Nicknames are tied to this browser; existing names are reserved.</p>
+              <p class="score-form-note">Scores are public. Nicknames are tied to this browser; existing names are reserved. Modes share the leaderboard.</p>
               <p id="score-submit-status" role="status" aria-live="polite"></p>
             </form>
             <p class="score-form-note" id="score-setup-message" hidden></p>
@@ -665,6 +738,11 @@
         canvas.height = canvas.width;
       }
       const ctx = canvas.getContext("2d");
+      const modeSelect = document.querySelector("#game-mode");
+      const modeDescription = document.querySelector("#mode-description");
+      const scorebar = document.querySelector("#scorebar");
+      const timeStat = document.querySelector("#time-stat");
+      const timeRemainingEl = document.querySelector("#time-remaining");
       const scoreEl = document.querySelector("#score");
       const bestEl = document.querySelector("#best");
       const speedEl = document.querySelector("#speed");
@@ -695,6 +773,16 @@
       const rows = canvas.height / cell;
       const initialInterval = 150;
       const minInterval = 68;
+      const timedDuration = 60_000;
+      const modeDescriptions = {
+        endless: "Survive as long as you can. The run ends if you hit a wall or yourself.",
+        timed: "Collect as much as possible before the 60-second timer runs out.",
+        obstacles: "Collect food while avoiding the blocks, walls, and your own tail."
+      };
+      let currentMode = modeSelect.value;
+      let timeRemaining = timedDuration;
+      let previousFrameTimestamp = 0;
+      let obstacles = [];
       let snake;
       let direction;
       let nextDirection;
@@ -711,6 +799,22 @@
       let scoreSubmitted = false;
 
       bestEl.textContent = String(best).padStart(3, "0");
+
+      function formatTime(milliseconds) {
+        const totalSeconds = Math.ceil(Math.max(0, milliseconds) / 1000);
+        const minutes = Math.floor(totalSeconds / 60);
+        const seconds = String(totalSeconds % 60).padStart(2, "0");
+        return `${minutes}:${seconds}`;
+      }
+
+      function updateModeDisplay() {
+        currentMode = modeSelect.value;
+        const timed = currentMode === "timed";
+        timeStat.hidden = !timed;
+        scorebar.classList.toggle("has-timer", timed);
+        timeRemainingEl.textContent = formatTime(timedDuration);
+        modeDescription.textContent = modeDescriptions[currentMode];
+      }
       nicknameInput.value = localStorage.getItem("neon-snake-nickname") || "";
 
       function hasSupabaseConfig() {
@@ -791,11 +895,36 @@
       }
 
       function randomFood() {
-        let candidate;
-        do {
-          candidate = { x: Math.floor(Math.random() * columns), y: Math.floor(Math.random() * rows) };
-        } while (snake.some((segment) => segment.x === candidate.x && segment.y === candidate.y));
-        return candidate;
+        const available = [];
+        for (let x = 0; x < columns; x += 1) {
+          for (let y = 0; y < rows; y += 1) {
+            const occupiedBySnake = snake.some((segment) => segment.x === x && segment.y === y);
+            const occupiedByObstacle = obstacles.some((obstacle) => obstacle.x === x && obstacle.y === y);
+            if (!occupiedBySnake && !occupiedByObstacle) available.push({ x, y });
+          }
+        }
+        return available.length
+          ? available[Math.floor(Math.random() * available.length)]
+          : null;
+      }
+
+      function generateObstacles(startY) {
+        const placed = [];
+        let attempts = 0;
+        while (placed.length < 12 && attempts < columns * rows * 5) {
+          attempts += 1;
+          const candidate = {
+            x: Math.floor(Math.random() * columns),
+            y: Math.floor(Math.random() * rows)
+          };
+          const nearStart = candidate.x >= 8 && candidate.x <= 20 && Math.abs(candidate.y - startY) <= 2;
+          const overlapsSnake = snake.some((segment) => segment.x === candidate.x && segment.y === candidate.y);
+          const crowded = placed.some((obstacle) =>
+            Math.abs(obstacle.x - candidate.x) <= 1 && Math.abs(obstacle.y - candidate.y) <= 1
+          );
+          if (!nearStart && !overlapsSnake && !crowded) placed.push(candidate);
+        }
+        return placed;
       }
 
       function resetGame() {
@@ -813,9 +942,14 @@
         scoreSubmitting = false;
         scoreSubmitted = false;
         interval = initialInterval;
+        currentMode = modeSelect.value;
+        timeRemaining = timedDuration;
+        previousFrameTimestamp = 0;
+        obstacles = currentMode === "obstacles" ? generateObstacles(startY) : [];
         food = randomFood();
         scoreEl.textContent = "000";
         speedEl.textContent = "1×";
+        timeRemainingEl.textContent = formatTime(timeRemaining);
         lastStep = 0;
       }
 
@@ -838,6 +972,29 @@
           ctx.lineTo(width, y + .5);
         }
         ctx.stroke();
+
+        obstacles.forEach((obstacle) => {
+          const inset = 3;
+          const x = obstacle.x * cell + inset;
+          const y = obstacle.y * cell + inset;
+          const size = cell - inset * 2;
+          ctx.save();
+          ctx.fillStyle = "#2b2029";
+          ctx.strokeStyle = "rgba(255, 95, 145, .48)";
+          ctx.lineWidth = 1.5;
+          roundedRect(ctx, x, y, size, size, 6);
+          ctx.fill();
+          ctx.stroke();
+          ctx.strokeStyle = "rgba(255, 183, 204, .42)";
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(x + 6, y + 6);
+          ctx.lineTo(x + size - 6, y + size - 6);
+          ctx.moveTo(x + size - 6, y + 6);
+          ctx.lineTo(x + 6, y + size - 6);
+          ctx.stroke();
+          ctx.restore();
+        });
 
         if (food) {
           const pulse = 1 + Math.sin(timestamp / 190) * .09;
@@ -904,8 +1061,10 @@
         const head = { x: snake[0].x + direction.x, y: snake[0].y + direction.y };
         const eating = head.x === food.x && head.y === food.y;
         const body = eating ? snake : snake.slice(0, -1);
+        const hitObstacle = obstacles.some((obstacle) => obstacle.x === head.x && obstacle.y === head.y);
         if (
           head.x < 0 || head.x >= columns || head.y < 0 || head.y >= rows ||
+          hitObstacle ||
           body.some((segment) => segment.x === head.x && segment.y === head.y)
         ) {
           endGame();
@@ -919,6 +1078,10 @@
           food = randomFood();
           scoreEl.textContent = String(score).padStart(3, "0");
           speedEl.textContent = `${(initialInterval / interval).toFixed(1)}×`;
+          if (!food) {
+            endGame();
+            return;
+          }
           if (score > best) {
             best = score;
             bestEl.textContent = String(best).padStart(3, "0");
@@ -931,10 +1094,17 @@
       }
 
       function loop(timestamp) {
+        const frameDelta = previousFrameTimestamp ? timestamp - previousFrameTimestamp : 0;
+        previousFrameTimestamp = timestamp;
         animationFrame = requestAnimationFrame(loop);
         if (state === "playing") {
+          if (currentMode === "timed") {
+            timeRemaining = Math.max(0, timeRemaining - frameDelta);
+            timeRemainingEl.textContent = formatTime(timeRemaining);
+            if (timeRemaining === 0) endGame();
+          }
           if (!lastStep) lastStep = timestamp;
-          if (timestamp - lastStep >= interval) {
+          if (state === "playing" && timestamp - lastStep >= interval) {
             step();
             lastStep = timestamp;
           }
@@ -949,6 +1119,7 @@
         submitScoreButton.disabled = false;
         scoreSubmitStatus.textContent = "";
         state = "playing";
+        modeSelect.disabled = true;
         statusEl.textContent = "In the zone";
         overlay.hidden = true;
         scoreForm.hidden = true;
@@ -963,6 +1134,7 @@
 
       function endGame() {
         state = "over";
+        modeSelect.disabled = false;
         statusEl.textContent = "Game over";
         pauseButton.hidden = true;
         overlayIcon.textContent = "↻";
@@ -1090,6 +1262,13 @@
         if (state === "paused") pauseGame();
         else startGame();
       });
+      modeSelect.addEventListener("change", () => {
+        updateModeDisplay();
+        if (state === "ready") {
+          resetGame();
+          draw();
+        }
+      });
       pauseButton.addEventListener("click", pauseGame);
       scoreForm.addEventListener("submit", submitScore);
       nicknameInput.addEventListener("input", () => {
@@ -1156,6 +1335,7 @@
         swipeStart = null;
       });
 
+      updateModeDisplay();
       resetGame();
       draw();
       startButton.focus({ preventScroll: true });
