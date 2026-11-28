@@ -514,7 +514,7 @@
 
     .leaderboard-row {
       display: grid;
-      grid-template-columns: 40px minmax(0, 1fr) auto;
+      grid-template-columns: 40px minmax(0, 1fr) auto auto;
       align-items: center;
       gap: 10px;
       min-height: 42px;
@@ -545,6 +545,32 @@
       font-size: 13px;
       font-weight: 700;
     }
+
+    .rank-badge {
+      display: inline-flex;
+      min-height: 22px;
+      align-items: center;
+      justify-content: center;
+      padding: 3px 8px;
+      border: 1px solid transparent;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 750;
+      letter-spacing: .045em;
+      line-height: 1;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .rank-badge[hidden] { display: none; }
+    .rank-badge-bot { border-color: #53616b; background: rgb(111 127 138 / 12%); color: #b4c0c7; }
+    .rank-badge-bronze { border-color: #a9683e; background: rgb(169 104 62 / 15%); color: #e7a579; }
+    .rank-badge-silver { border-color: #7d929d; background: rgb(154 178 190 / 13%); color: #d3e0e5; }
+    .rank-badge-gold { border-color: #b18a30; background: rgb(255 205 87 / 13%); color: #ffda7c; }
+    .rank-badge-immortal { border-color: #3a9c92; background: rgb(66 214 197 / 13%); color: #79eee0; }
+    .rank-badge-god { border-color: #9665cb; background: rgb(161 104 223 / 15%); color: #d4a9ff; }
+
+    .earned-badge { margin: 0 auto 12px; }
 
     .leaderboard-message {
       margin: 14px 0 0;
@@ -623,6 +649,12 @@
       }
 
       .icon-button:hover { border-color: #91aaa9; background: #edf4f3; }
+      .rank-badge-bot { border-color: #77868d; background: #edf1f2; color: #435159; }
+      .rank-badge-bronze { border-color: #a9683e; background: #fff2e9; color: #79421f; }
+      .rank-badge-silver { border-color: #81949b; background: #eef3f5; color: #425860; }
+      .rank-badge-gold { border-color: #b18a30; background: #fff7df; color: #705100; }
+      .rank-badge-immortal { border-color: #3a9c92; background: #e5f8f5; color: #145d56; }
+      .rank-badge-god { border-color: #9665cb; background: #f3eafe; color: #5b3484; }
     }
 
     @media (max-width: 520px), (hover: none) and (pointer: coarse) {
@@ -662,7 +694,8 @@
       .scorebar.has-timer .stat-label { font-size: 9px; letter-spacing: .05em; }
       .hint { font-size: 11px; }
       .leaderboard { padding: 14px; }
-      .leaderboard-row { grid-template-columns: 32px minmax(0, 1fr) auto; gap: 7px; }
+      .leaderboard-row { grid-template-columns: 32px minmax(0, 1fr) auto auto; gap: 7px; padding: 0 8px; }
+      .rank-badge { padding: 3px 6px; font-size: 9px; }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -713,6 +746,7 @@
             <div class="overlay-icon" id="overlay-icon" aria-hidden="true">↗</div>
             <h2 id="overlay-title">Ready when you are</h2>
             <p id="overlay-copy">Guide the glow, collect the energy, and see how long you can last.</p>
+            <div class="rank-badge earned-badge" id="earned-badge" hidden></div>
             <form id="score-form" hidden>
               <label for="nickname">Choose a nickname</label>
               <div class="score-entry">
@@ -785,6 +819,7 @@
       const overlayTitle = document.querySelector("#overlay-title");
       const overlayCopy = document.querySelector("#overlay-copy");
       const overlayIcon = document.querySelector("#overlay-icon");
+      const earnedBadge = document.querySelector("#earned-badge");
       const startButton = document.querySelector("#start-button");
       const pauseButton = document.querySelector("#pause-button");
       const announcer = document.querySelector("#announcer");
@@ -851,6 +886,16 @@
         const minutes = Math.floor(totalSeconds / 60);
         const seconds = String(totalSeconds % 60).padStart(2, "0");
         return `${minutes}:${seconds}`;
+      }
+
+      function getScoreBadge(value) {
+        const scoreValue = Number(value);
+        if (scoreValue >= 500) return { name: "God", level: "god" };
+        if (scoreValue >= 300) return { name: "Immortal", level: "immortal" };
+        if (scoreValue >= 200) return { name: "Gold", level: "gold" };
+        if (scoreValue >= 100) return { name: "Silver", level: "silver" };
+        if (scoreValue >= 50) return { name: "Bronze", level: "bronze" };
+        return { name: "Bot", level: "bot" };
       }
 
       function updateModeDisplay() {
@@ -937,10 +982,15 @@
             const player = document.createElement("span");
             player.className = "leaderboard-nickname";
             player.textContent = entry.nickname;
+            const badge = getScoreBadge(entry.score);
+            const badgeElement = document.createElement("span");
+            badgeElement.className = `rank-badge rank-badge-${badge.level}`;
+            badgeElement.textContent = badge.name;
+            badgeElement.setAttribute("aria-label", `${badge.name} badge`);
             const points = document.createElement("span");
             points.className = "leaderboard-score";
             points.textContent = Number(entry.score).toLocaleString();
-            row.append(rankText, player, points);
+            row.append(rankText, player, badgeElement, points);
             leaderboardList.append(row);
           });
 
@@ -1182,6 +1232,7 @@
         scoreSubmitted = false;
         submitScoreButton.disabled = false;
         scoreSubmitStatus.textContent = "";
+        earnedBadge.hidden = true;
         state = "playing";
         modeSelect.disabled = true;
         statusEl.textContent = "In the zone";
@@ -1203,6 +1254,10 @@
         pauseButton.hidden = true;
         overlayIcon.textContent = "↻";
         overlayTitle.textContent = "Game over";
+        const badge = getScoreBadge(score);
+        earnedBadge.className = `rank-badge rank-badge-${badge.level} earned-badge`;
+        earnedBadge.textContent = `${badge.name} badge earned`;
+        earnedBadge.hidden = false;
         overlayCopy.textContent = `You scored ${score}. ${score >= best && score > 0 ? "New best — beautifully done." : "One more run?"}`;
         scoreForm.hidden = score === 0 || !hasSupabaseConfig();
         scoreSetupMessage.hidden = score === 0 || hasSupabaseConfig();

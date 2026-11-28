@@ -12,6 +12,10 @@ Choose a mode before starting a run:
 
 Each mode has its own global leaderboard, showing each nickname's personal best for that mode. Best scores on the device are also tracked separately by mode.
 
+## Rank badges
+
+Badges are based on score and appear on the game-over screen and beside leaderboard entries: under 50 is **Bot**, 50–99 **Bronze**, 100–199 **Silver**, 200–299 **Gold**, 300–499 **Immortal**, and 500 or more **God**.
+
 ## Global leaderboard
 
 The global leaderboard is backed by the `neon-snake-leaderboard` Supabase project. Its schema and row-level security policies are in [`supabase/schema.sql`](supabase/schema.sql). The app uses Supabase's REST API with a public publishable key and needs no client library or build step.
