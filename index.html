@@ -551,6 +551,13 @@
     }
 
     .party-player-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .party-player-lives {
+      flex: 0 0 auto;
+      color: var(--pink);
+      font-size: 13px;
+      letter-spacing: 1px;
+      white-space: nowrap;
+    }
     .party-player-state { flex: 0 0 auto; color: var(--muted); font-size: 10px; }
     .party-room-actions { align-items: stretch; }
     .party-room-actions .primary-button { flex: 1 1 auto; }
@@ -1389,19 +1396,29 @@
           const name = document.createElement("span");
           name.className = "party-player-name";
           name.textContent = member.name + (member.id === session.playerId ? " (you)" : "");
+          const player = session.game && session.game.players.find((entry) => entry.id === member.id);
+          const lives = document.createElement("span");
+          lives.className = "party-player-lives";
+          if (player) {
+            lives.setAttribute("role", "img");
+            lives.setAttribute(
+              "aria-label",
+              `${player.lives} ${player.lives === 1 ? "life" : "lives"} remaining`
+            );
+            lives.textContent = "♥".repeat(player.lives);
+          }
           const stateLabel = document.createElement("span");
           stateLabel.className = "party-player-state";
-          const player = session.game && session.game.players.find((entry) => entry.id === member.id);
           stateLabel.textContent = player
             ? player.lives === 0
-              ? "Out · 0 lives"
+              ? "Out"
               : !player.alive
-                ? `Reviving · ${player.lives} left`
+                ? "Reviving"
                 : player.paused
-                  ? `Paused · ${player.lives} lives`
-                  : `${player.lives} lives · ${player.score} pts`
+                  ? "Paused"
+                  : `${player.score} pts`
             : member.id === session.hostId ? "Leader" : "Ready";
-          item.append(name, stateLabel);
+          item.append(name, lives, stateLabel);
           partyPlayerList.append(item);
         });
 
