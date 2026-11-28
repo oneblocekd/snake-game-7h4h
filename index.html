@@ -217,6 +217,57 @@
       line-height: 1.55;
     }
 
+    #score-form {
+      display: grid;
+      gap: 9px;
+      margin: 0 0 16px;
+      text-align: left;
+    }
+
+    #score-form[hidden], #score-setup-message[hidden] { display: none; }
+
+    #score-form label {
+      color: #c7d5da;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .score-entry {
+      display: flex;
+      gap: 8px;
+    }
+
+    .score-entry input {
+      min-width: 0;
+      flex: 1;
+      padding: 0 11px;
+      border: 1px solid #293b45;
+      border-radius: 9px;
+      background: #091117;
+      color: var(--text);
+      font: inherit;
+      font-size: 14px;
+    }
+
+    .score-entry input:focus-visible {
+      outline: 2px solid var(--mint);
+      outline-offset: 2px;
+    }
+
+    .score-entry .primary-button {
+      flex: 0 0 auto;
+      padding: 0 13px;
+      font-size: 12px;
+    }
+
+    .score-form-note, #score-submit-status {
+      margin: 0;
+      color: #91a3ad;
+      font-size: 11px;
+      line-height: 1.4;
+      text-align: center;
+    }
+
     .primary-button {
       min-height: 44px;
       padding: 0 20px;
@@ -312,6 +363,88 @@
     .dpad button[data-dir="down"] { grid-column: 2; grid-row: 2; }
     .dpad button[data-dir="right"] { grid-column: 3; grid-row: 2; }
 
+    .leaderboard {
+      margin-top: 20px;
+      padding: 18px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: linear-gradient(145deg, rgb(17 27 36 / 95%), rgb(11 18 24 / 95%));
+    }
+
+    .leaderboard-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .leaderboard-header h2 {
+      margin: 0;
+      font-size: 16px;
+      letter-spacing: -.02em;
+    }
+
+    .leaderboard-header p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .leaderboard-list {
+      display: grid;
+      gap: 6px;
+      margin: 14px 0 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .leaderboard-row {
+      display: grid;
+      grid-template-columns: 40px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 10px;
+      min-height: 42px;
+      padding: 0 11px;
+      border: 1px solid rgb(128 157 166 / 10%);
+      border-radius: 9px;
+      background: rgb(5 12 17 / 35%);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .leaderboard-rank {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 650;
+    }
+
+    .leaderboard-row:first-child .leaderboard-rank { color: #ffd775; }
+    .leaderboard-nickname {
+      overflow: hidden;
+      color: var(--text);
+      font-size: 13px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .leaderboard-score {
+      color: var(--mint);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .leaderboard-message {
+      margin: 14px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .leaderboard-note {
+      margin: 12px 0 0;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
     .sr-only {
       position: absolute;
       width: 1px;
@@ -400,6 +533,8 @@
       .stat { min-height: 58px; padding: 9px; }
       .stat-value { font-size: 16px; }
       .hint { font-size: 11px; }
+      .leaderboard { padding: 14px; }
+      .leaderboard-row { grid-template-columns: 32px minmax(0, 1fr) auto; gap: 7px; }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -439,6 +574,16 @@
             <div class="overlay-icon" id="overlay-icon" aria-hidden="true">↗</div>
             <h2 id="overlay-title">Ready when you are</h2>
             <p id="overlay-copy">Guide the glow, collect the energy, and see how long you can last.</p>
+            <form id="score-form" hidden>
+              <label for="nickname">Choose a nickname</label>
+              <div class="score-entry">
+                <input id="nickname" name="nickname" type="text" maxlength="20" autocomplete="nickname" required>
+                <button class="primary-button" id="submit-score" type="submit">Submit score</button>
+              </div>
+              <p class="score-form-note">Your nickname and score will be public.</p>
+              <p id="score-submit-status" role="status" aria-live="polite"></p>
+            </form>
+            <p class="score-form-note" id="score-setup-message" hidden></p>
             <button class="primary-button" id="start-button" type="button">Start game</button>
           </div>
         </div>
@@ -455,6 +600,18 @@
       <button type="button" data-dir="down" aria-label="Move down">↓</button>
       <button type="button" data-dir="right" aria-label="Move right">→</button>
     </div>
+    <section class="leaderboard" aria-labelledby="leaderboard-title">
+      <div class="leaderboard-header">
+        <div>
+          <h2 id="leaderboard-title">Global leaderboard</h2>
+          <p>Top scores from players everywhere</p>
+        </div>
+        <button class="icon-button" id="refresh-leaderboard" type="button" aria-label="Refresh leaderboard" title="Refresh leaderboard">↻</button>
+      </div>
+      <ol class="leaderboard-list" id="leaderboard-list" aria-live="polite"></ol>
+      <p class="leaderboard-message" id="leaderboard-message" role="status">Leaderboard setup is required to load scores.</p>
+      <p class="leaderboard-note">No sign-in required. Nicknames and scores are public.</p>
+    </section>
     <div class="sr-only" id="announcer" aria-live="polite"></div>
   </main>
 
@@ -473,6 +630,17 @@
       const startButton = document.querySelector("#start-button");
       const pauseButton = document.querySelector("#pause-button");
       const announcer = document.querySelector("#announcer");
+      const scoreForm = document.querySelector("#score-form");
+      const nicknameInput = document.querySelector("#nickname");
+      const submitScoreButton = document.querySelector("#submit-score");
+      const scoreSubmitStatus = document.querySelector("#score-submit-status");
+      const scoreSetupMessage = document.querySelector("#score-setup-message");
+      const leaderboardList = document.querySelector("#leaderboard-list");
+      const leaderboardMessage = document.querySelector("#leaderboard-message");
+      const refreshLeaderboardButton = document.querySelector("#refresh-leaderboard");
+
+      const SUPABASE_URL = "https://djasjkocltpttoxtyidx.supabase.co";
+      const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_Xul8JihJUFlsAG0jCx2k6A_AO3kb83S";
 
       const columns = 30;
       const rows = 20;
@@ -492,6 +660,73 @@
       let swipeStart = null;
 
       bestEl.textContent = String(best).padStart(3, "0");
+      nicknameInput.value = localStorage.getItem("neon-snake-nickname") || "";
+
+      function hasSupabaseConfig() {
+        return Boolean(SUPABASE_URL && SUPABASE_PUBLISHABLE_KEY);
+      }
+
+      function supabaseHeaders(extra = {}) {
+        return {
+          apikey: SUPABASE_PUBLISHABLE_KEY,
+          ...extra
+        };
+      }
+
+      async function loadLeaderboard() {
+        if (!hasSupabaseConfig()) {
+          leaderboardList.replaceChildren();
+          leaderboardMessage.textContent = "Connect a Supabase project to load the global leaderboard. Setup steps are in README.md.";
+          return [];
+        }
+
+        leaderboardMessage.textContent = "Loading scores…";
+        try {
+          const url = new URL("/rest/v1/snake_scores", SUPABASE_URL);
+          url.search = new URLSearchParams({
+            select: "id,nickname,score,created_at",
+            order: "score.desc,created_at.asc",
+            limit: "10"
+          }).toString();
+          const response = await fetch(url, { headers: supabaseHeaders() });
+          if (!response.ok) {
+            const details = await response.text();
+            throw new Error(details || `Request failed (${response.status})`);
+          }
+
+          const scores = await response.json();
+          if (!Array.isArray(scores)) throw new Error("Supabase returned an invalid leaderboard response.");
+          leaderboardList.replaceChildren();
+          let previousScore = null;
+          let rank = 0;
+
+          scores.forEach((entry, index) => {
+            if (entry.score !== previousScore) rank = index + 1;
+            previousScore = entry.score;
+
+            const row = document.createElement("li");
+            row.className = "leaderboard-row";
+            const rankText = document.createElement("span");
+            rankText.className = "leaderboard-rank";
+            rankText.textContent = `#${rank}`;
+            const player = document.createElement("span");
+            player.className = "leaderboard-nickname";
+            player.textContent = entry.nickname;
+            const points = document.createElement("span");
+            points.className = "leaderboard-score";
+            points.textContent = Number(entry.score).toLocaleString();
+            row.append(rankText, player, points);
+            leaderboardList.append(row);
+          });
+
+          leaderboardMessage.textContent = scores.length ? "" : "No scores yet. Be the first to make the leaderboard!";
+          return scores;
+        } catch (error) {
+          leaderboardList.replaceChildren();
+          leaderboardMessage.textContent = `Couldn't load the leaderboard: ${error.message}`;
+          return [];
+        }
+      }
 
       function randomFood() {
         let candidate;
@@ -646,6 +881,8 @@
         state = "playing";
         statusEl.textContent = "In the zone";
         overlay.hidden = true;
+        scoreForm.hidden = true;
+        scoreSetupMessage.hidden = true;
         pauseButton.hidden = false;
         pauseButton.innerHTML = "Ⅱ <span>Pause</span>";
         pauseButton.setAttribute("aria-label", "Pause game");
@@ -661,6 +898,10 @@
         overlayIcon.textContent = "↻";
         overlayTitle.textContent = "Game over";
         overlayCopy.textContent = `You scored ${score}. ${score >= best && score > 0 ? "New best — beautifully done." : "One more run?"}`;
+        scoreForm.hidden = score === 0 || !hasSupabaseConfig();
+        scoreSetupMessage.hidden = score === 0 || hasSupabaseConfig();
+        scoreSetupMessage.textContent = "Supabase setup is needed before scores can be shared. See README.md for instructions.";
+        scoreSubmitStatus.textContent = "";
         startButton.textContent = "Play again";
         overlay.hidden = false;
         announcer.textContent = `Game over. Your score is ${score}.`;
@@ -700,11 +941,71 @@
         nextDirection = requested;
       }
 
+      async function submitScore(event) {
+        event.preventDefault();
+        const nickname = nicknameInput.value.normalize("NFKC").trim();
+        const nicknameLength = Array.from(nickname).length;
+        if (
+          nicknameLength < 1 || nicknameLength > 20 ||
+          /[\u0000-\u001f\u007f]/.test(nickname)
+        ) {
+          scoreSubmitStatus.textContent = "Choose a nickname with 1–20 characters and no control characters.";
+          return;
+        }
+        if (!hasSupabaseConfig()) {
+          scoreSubmitStatus.textContent = "Supabase setup is required before scores can be submitted.";
+          return;
+        }
+
+        nicknameInput.value = nickname;
+        submitScoreButton.disabled = true;
+        scoreSubmitStatus.textContent = "Submitting your score…";
+
+        try {
+          localStorage.setItem("neon-snake-nickname", nickname);
+          const response = await fetch(new URL("/rest/v1/snake_scores", SUPABASE_URL), {
+            method: "POST",
+            headers: supabaseHeaders({
+              "Content-Type": "application/json",
+              Prefer: "return=representation"
+            }),
+            body: JSON.stringify({ nickname, score })
+          });
+          const details = await response.text();
+          if (!response.ok) throw new Error(details || `Request failed (${response.status})`);
+          const created = JSON.parse(details);
+          if (!Array.isArray(created) || !created[0]) {
+            throw new Error("Supabase did not confirm the submitted score.");
+          }
+
+          const scores = await loadLeaderboard();
+          if (leaderboardMessage.textContent.startsWith("Couldn't load")) {
+            scoreSubmitStatus.textContent = "Score submitted, but updated rankings couldn't be loaded.";
+          } else {
+            const position = scores.findIndex((entry) => entry.id === created[0].id);
+            const rank = position < 0
+              ? null
+              : scores.filter((entry) => entry.score > created[0].score).length + 1;
+            scoreSubmitStatus.textContent = rank
+              ? `Score submitted! You're ranked #${rank}.`
+              : "Score submitted! It is outside the top 10.";
+          }
+        } catch (error) {
+          scoreSubmitStatus.textContent = `Couldn't submit your score: ${error.message}`;
+        } finally {
+          submitScoreButton.disabled = false;
+        }
+      }
+
       startButton.addEventListener("click", () => {
         if (state === "paused") pauseGame();
         else startGame();
       });
       pauseButton.addEventListener("click", pauseGame);
+      scoreForm.addEventListener("submit", submitScore);
+      refreshLeaderboardButton.addEventListener("click", () => {
+        void loadLeaderboard();
+      });
 
       document.addEventListener("keydown", (event) => {
         const keys = {
@@ -753,6 +1054,7 @@
 
       resetGame();
       draw();
+      void loadLeaderboard();
       startButton.focus({ preventScroll: true });
     })();
   </script>
