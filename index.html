@@ -47,9 +47,10 @@
     .play-layout {
       display: grid;
       grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: "game" "party" "leaderboard";
     }
 
-    .game-panel { min-width: 0; }
+    .game-panel { grid-area: game; min-width: 0; }
 
     .topline {
       display: flex;
@@ -420,12 +421,127 @@
     .dpad button[data-dir="right"] { grid-column: 3; grid-row: 2; }
 
     .leaderboard {
+      grid-area: leaderboard;
       margin-top: 20px;
       padding: 18px;
       border: 1px solid var(--line);
       border-radius: 14px;
       background: linear-gradient(145deg, rgb(17 27 36 / 95%), rgb(11 18 24 / 95%));
     }
+
+    .party-panel {
+      grid-area: party;
+      margin-top: 20px;
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: linear-gradient(145deg, rgb(17 27 36 / 95%), rgb(11 18 24 / 95%));
+    }
+
+    .party-panel h2 {
+      margin: 0;
+      font-size: 16px;
+      letter-spacing: -.02em;
+    }
+
+    .party-description, .party-status {
+      margin: 7px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .party-lobby-controls {
+      display: grid;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .party-panel label {
+      color: #c7d5da;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .party-panel input {
+      width: 100%;
+      min-width: 0;
+      min-height: 40px;
+      padding: 0 10px;
+      border: 1px solid #293b45;
+      border-radius: 8px;
+      background: #091117;
+      color: var(--text);
+      font: inherit;
+      font-size: 13px;
+    }
+
+    .party-panel input:focus-visible {
+      outline: 2px solid var(--mint);
+      outline-offset: 2px;
+    }
+
+    .party-panel .primary-button {
+      width: 100%;
+      min-height: 40px;
+      padding: 0 12px;
+      font-size: 12px;
+    }
+
+    .party-join-row, .party-code-row, .party-room-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .party-join-row .icon-button { flex: 0 0 auto; }
+    .party-divider {
+      margin: 5px 0 1px;
+      padding-top: 10px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 11px;
+      text-align: center;
+    }
+
+    .party-room-controls { margin-top: 14px; }
+    .party-panel [hidden] { display: none; }
+    .party-code-row { justify-content: space-between; }
+    .party-code-label { color: var(--muted); font-size: 11px; }
+    .party-code-value {
+      color: var(--mint);
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 18px;
+      font-weight: 750;
+      letter-spacing: .12em;
+    }
+
+    .party-player-list {
+      display: grid;
+      gap: 6px;
+      margin: 13px 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .party-player {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-height: 36px;
+      padding: 0 9px;
+      border: 1px solid rgb(128 157 166 / 10%);
+      border-radius: 8px;
+      background: rgb(5 12 17 / 35%);
+      font-size: 12px;
+    }
+
+    .party-player-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .party-player-state { flex: 0 0 auto; color: var(--muted); font-size: 10px; }
+    .party-room-actions { align-items: stretch; }
+    .party-room-actions .primary-button { flex: 1 1 auto; }
+    .party-room-actions .icon-button { flex: 0 0 auto; }
 
     .leaderboard-toggle {
       display: flex;
@@ -628,6 +744,13 @@
       }
 
       .status-pill { color: #486069; }
+      .party-panel { background: linear-gradient(145deg, #fff, #f7fbfa); }
+      .party-panel label { color: #30464d; }
+      .party-panel input {
+        border-color: #d2dfe0;
+        background: #f6f9f9;
+        color: #30464d;
+      }
       .mode-picker { background: linear-gradient(145deg, #fff, #f7fbfa); }
       .mode-picker select {
         border-color: #d2dfe0;
@@ -706,17 +829,26 @@
     }
 
     @media (min-width: 1000px) {
-      .game-shell { width: min(100%, 1180px); }
+      .game-shell { width: min(100%, 1440px); }
       .play-layout {
-        grid-template-columns: minmax(0, 1fr) 320px;
+        grid-template-columns: 240px minmax(0, 1fr) 300px;
+        grid-template-areas: "party game leaderboard";
         align-items: start;
         gap: 20px;
       }
+      .party-panel { margin-top: 0; }
       .leaderboard {
         position: sticky;
         top: 24px;
         margin-top: 0;
       }
+    }
+
+    @media (min-width: 1200px) {
+      .play-layout {
+        grid-template-columns: 280px minmax(0, 1fr) 320px;
+      }
+      .party-panel { position: sticky; top: 24px; }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -798,6 +930,34 @@
         </div>
       </section>
 
+      <aside class="party-panel" aria-labelledby="party-title">
+        <h2 id="party-title">Endless party</h2>
+        <p class="party-description">Up to 4 players, 3 lives each. The match ends when everyone is out.</p>
+        <div class="party-lobby-controls" id="party-lobby-controls">
+          <label for="party-player-name">Your name</label>
+          <input id="party-player-name" type="text" maxlength="20" autocomplete="nickname" required>
+          <button class="primary-button" id="create-party-button" type="button">Create party</button>
+          <div class="party-divider">or join with a code</div>
+          <div class="party-join-row">
+            <input id="party-join-code" type="text" maxlength="8" autocomplete="off" aria-label="Party code" placeholder="8-character code">
+            <button class="icon-button" id="join-party-button" type="button">Join</button>
+          </div>
+        </div>
+        <div class="party-room-controls" id="party-room-controls" hidden>
+          <div class="party-code-row">
+            <span class="party-code-label">Share this code</span>
+            <span class="party-code-value" id="party-code"></span>
+            <button class="icon-button" id="copy-party-code" type="button" aria-label="Copy party code">Copy</button>
+          </div>
+          <ol class="party-player-list" id="party-player-list" aria-label="Party players"></ol>
+          <div class="party-room-actions">
+            <button class="primary-button" id="party-start-button" type="button" hidden>Start match</button>
+            <button class="icon-button" id="party-leave-button" type="button">Leave</button>
+          </div>
+        </div>
+        <p class="party-status" id="party-status" role="status" aria-live="polite">Pause only your snake; paused cells remain blocked and fruit won't spawn there.</p>
+      </aside>
+
       <details class="leaderboard" id="leaderboard">
         <summary class="leaderboard-toggle" id="leaderboard-toggle" aria-expanded="false">
           <div>
@@ -811,10 +971,11 @@
             <p id="leaderboard-mode-description">Top 10 personal bests in Endless mode</p>
             <button class="icon-button" id="refresh-leaderboard" type="button" aria-label="Refresh leaderboard" title="Refresh leaderboard">↻</button>
           </div>
-          <div class="leaderboard-mode-tabs" role="group" aria-label="Leaderboard game mode">
+          <div class="leaderboard-mode-tabs" role="group" aria-label="Leaderboard category">
             <button class="leaderboard-mode-tab" type="button" data-leaderboard-mode="endless" aria-pressed="true">Endless</button>
             <button class="leaderboard-mode-tab" type="button" data-leaderboard-mode="timed" aria-pressed="false">Timed</button>
             <button class="leaderboard-mode-tab" type="button" data-leaderboard-mode="obstacles" aria-pressed="false">Obstacles</button>
+            <button class="leaderboard-mode-tab" type="button" data-leaderboard-mode="multiplayer" aria-pressed="false">Multiplayer</button>
           </div>
           <ol class="leaderboard-list" id="leaderboard-list" aria-live="polite"></ol>
           <p class="leaderboard-message" id="leaderboard-message" role="status">Open leaderboard to load current rankings.</p>
@@ -861,9 +1022,35 @@
       const refreshLeaderboardButton = document.querySelector("#refresh-leaderboard");
       const leaderboardDetails = document.querySelector("#leaderboard");
       const leaderboardToggle = document.querySelector("#leaderboard-toggle");
+      const partyLobbyControls = document.querySelector("#party-lobby-controls");
+      const partyRoomControls = document.querySelector("#party-room-controls");
+      const partyPlayerNameInput = document.querySelector("#party-player-name");
+      const partyJoinCodeInput = document.querySelector("#party-join-code");
+      const createPartyButton = document.querySelector("#create-party-button");
+      const joinPartyButton = document.querySelector("#join-party-button");
+      const partyCodeDisplay = document.querySelector("#party-code");
+      const copyPartyCodeButton = document.querySelector("#copy-party-code");
+      const partyPlayerList = document.querySelector("#party-player-list");
+      const partyStartButton = document.querySelector("#party-start-button");
+      const partyLeaveButton = document.querySelector("#party-leave-button");
+      const partyStatus = document.querySelector("#party-status");
       const SUPABASE_URL = "https://djasjkocltpttoxtyidx.supabase.co";
       const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_Xul8JihJUFlsAG0jCx2k6A_AO3kb83S";
       const PLAYER_TOKEN_KEY = "neon-snake-player-token";
+      const PARTY_COLORS = ["#6affc5", "#ff769b", "#72b7ff", "#ffd166"];
+      const PARTY_LIVES = 3;
+      const PARTY_RESPAWN_DELAY_TICKS = 5;
+      const PARTY_BONUS_FRUITS = [
+        { type: "citrus", points: 30, color: "#ffc857", label: "Citrus" },
+        { type: "berry", points: 50, color: "#b783ff", label: "Berry" },
+        { type: "dragonfruit", points: 100, color: "#ff6d8d", label: "Dragonfruit" }
+      ];
+      const PARTY_DIRECTIONS = {
+        up: { x: 0, y: -1 },
+        down: { x: 0, y: 1 },
+        left: { x: -1, y: 0 },
+        right: { x: 1, y: 0 }
+      };
 
       const columns = 30;
       const cell = canvas.width / columns;
@@ -883,13 +1070,14 @@
         timed: Number(localStorage.getItem(bestKey("timed")) || 0),
         obstacles: Number(localStorage.getItem(bestKey("obstacles")) || 0)
       };
-      const modeLabels = { endless: "Endless", timed: "Timed", obstacles: "Obstacles" };
+      const modeLabels = { endless: "Endless", timed: "Timed", obstacles: "Obstacles", multiplayer: "Multiplayer" };
       let activeMode = modeSelect.value;
       let leaderboardMode = "endless";
       let leaderboardRequestId = 0;
       let timeRemaining = timedDuration;
       let previousFrameTimestamp = 0;
       let obstacles = [];
+      let partySession = null;
       let snake;
       let direction;
       let nextDirection;
@@ -906,6 +1094,7 @@
       let scoreSubmitted = false;
 
       bestEl.textContent = String(best).padStart(3, "0");
+      partyPlayerNameInput.value = localStorage.getItem("neon-snake-nickname") || "";
 
       function formatTime(milliseconds) {
         const totalSeconds = Math.ceil(Math.max(0, milliseconds) / 1000);
@@ -939,7 +1128,9 @@
         leaderboardModeButtons.forEach((button) => {
           button.setAttribute("aria-pressed", String(button.dataset.leaderboardMode === leaderboardMode));
         });
-        leaderboardModeDescription.textContent = `Top 10 personal bests in ${modeLabels[leaderboardMode]} mode`;
+        leaderboardModeDescription.textContent = leaderboardMode === "multiplayer"
+          ? "Top 10 multiplayer personal bests"
+          : `Top 10 personal bests in ${modeLabels[leaderboardMode]} mode`;
       }
       nicknameInput.value = localStorage.getItem("neon-snake-nickname") || "";
 
@@ -968,6 +1159,7 @@
       async function loadLeaderboard() {
         const requestId = ++leaderboardRequestId;
         const requestedMode = leaderboardMode;
+        const multiplayer = requestedMode === "multiplayer";
         if (!hasSupabaseConfig()) {
           leaderboardList.replaceChildren();
           leaderboardMessage.textContent = "Connect a Supabase project to load the global leaderboard. Setup steps are in README.md.";
@@ -976,16 +1168,23 @@
 
         leaderboardMessage.textContent = "Loading scores…";
         try {
-          const url = new URL("/rest/v1/snake_leaderboard", SUPABASE_URL);
-          url.search = new URLSearchParams({
-            select: "id,nickname,score,created_at,mode",
-            mode: `eq.${requestedMode}`,
+          const url = new URL(
+            multiplayer ? "/rest/v1/snake_party_leaderboard" : "/rest/v1/snake_leaderboard",
+            SUPABASE_URL
+          );
+          const query = {
+            select: multiplayer ? "id,nickname,score,created_at" : "id,nickname,score,created_at,mode",
             order: "score.desc,created_at.asc",
             limit: "10"
-          }).toString();
+          };
+          if (!multiplayer) query.mode = `eq.${requestedMode}`;
+          url.search = new URLSearchParams(query).toString();
           const response = await fetch(url, { headers: supabaseHeaders() });
           if (!response.ok) {
             const details = await response.text();
+            if (multiplayer && details.includes("PGRST205")) {
+              throw new Error("Run supabase/multiplayer-leaderboard.sql in the Supabase SQL Editor to enable this leaderboard.");
+            }
             throw new Error(details || `Request failed (${response.status})`);
           }
 
@@ -1028,6 +1227,885 @@
           leaderboardMessage.textContent = `Couldn't load the leaderboard: ${error.message}`;
           return [];
         }
+      }
+
+      async function submitPartyResult(session) {
+        if (session.resultSubmitted || !session.game) return;
+        session.resultSubmitted = true;
+        leaderboardMode = "multiplayer";
+        updateLeaderboardModeDisplay();
+
+        const player = session.game.players.find((entry) => entry.id === session.playerId);
+        if (!player || player.score <= 0) {
+          if (leaderboardDetails.open) void loadLeaderboard();
+          if (partySession === session) setPartyStatus("No points scored, so there is no multiplayer leaderboard entry to save.");
+          return;
+        }
+        if (!hasSupabaseConfig()) {
+          if (partySession === session) setPartyStatus("Supabase setup is required to save multiplayer scores.");
+          return;
+        }
+
+        if (partySession === session) setPartyStatus("Saving your multiplayer score…");
+        try {
+          const response = await fetch(new URL("/rest/v1/rpc/submit_snake_party_score", SUPABASE_URL), {
+            method: "POST",
+            headers: supabaseHeaders({ "Content-Type": "application/json" }),
+            body: JSON.stringify({
+              p_match_id: session.game.matchId,
+              p_nickname: session.name,
+              p_score: player.score,
+              p_owner_token: getPlayerToken()
+            })
+          });
+          const result = await response.json();
+          if (!response.ok) throw new Error(result.message || `Request failed (${response.status})`);
+          if (result.status === "name_taken") {
+            if (partySession === session) {
+              setPartyStatus("Score not saved: that nickname belongs to another device. Choose another next match.");
+            }
+            return;
+          }
+          if (result.status !== "ok") throw new Error("Supabase did not confirm the multiplayer score.");
+
+          localStorage.setItem("neon-snake-nickname", session.name);
+          const scores = await loadLeaderboard();
+          const ownBest = scores.find((entry) =>
+            entry.nickname.toLowerCase() === session.name.toLowerCase()
+          );
+          const rank = ownBest
+            ? scores.filter((entry) => entry.score > ownBest.score).length + 1
+            : null;
+          if (partySession === session) {
+            setPartyStatus(rank
+              ? `Score saved to the multiplayer leaderboard at rank #${rank}.`
+              : "Score saved to the multiplayer leaderboard.");
+          }
+        } catch (error) {
+          if (partySession === session) {
+            setPartyStatus(`Couldn't save your multiplayer score: ${error.message}`);
+          }
+        }
+      }
+
+      function getPartyPlayerId() {
+        let playerId = sessionStorage.getItem("neon-snake-party-player-id");
+        if (!playerId || !/^[a-f0-9]{24}$/.test(playerId)) {
+          const bytes = new Uint8Array(12);
+          crypto.getRandomValues(bytes);
+          playerId = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+          sessionStorage.setItem("neon-snake-party-player-id", playerId);
+        }
+        return playerId;
+      }
+
+      function generatePartyCode() {
+        const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+        const bytes = new Uint8Array(8);
+        crypto.getRandomValues(bytes);
+        return Array.from(bytes, (byte) => alphabet[byte % alphabet.length]).join("");
+      }
+
+      function validPartyName(value) {
+        const name = value.normalize("NFKC").trim();
+        return Array.from(name).length >= 1 &&
+          Array.from(name).length <= 20 &&
+          !/[\u0000-\u001f\u007f]/.test(name)
+          ? name
+          : null;
+      }
+
+      function setPartyStatus(message) {
+        if (partyStatus.textContent !== message) partyStatus.textContent = message;
+      }
+
+      function sendPartyFrame(event, payload, topic) {
+        const session = partySession;
+        if (!session || !session.socket || session.socket.readyState !== WebSocket.OPEN) return false;
+        session.ref += 1;
+        session.socket.send(JSON.stringify({
+          topic: topic || session.topic,
+          event,
+          payload,
+          ref: String(session.ref),
+          join_ref: session.joinRef
+        }));
+        return true;
+      }
+
+      function sendPartyEvent(event, payload) {
+        return sendPartyFrame("broadcast", { type: "broadcast", event, payload });
+      }
+
+      function partyMembers() {
+        return partySession ? Object.values(partySession.members) : [];
+      }
+
+      function renderPartyRoster() {
+        if (!partySession) return;
+        const session = partySession;
+        const members = partyMembers();
+        partyPlayerList.replaceChildren();
+        members.forEach((member) => {
+          const item = document.createElement("li");
+          item.className = "party-player";
+          const name = document.createElement("span");
+          name.className = "party-player-name";
+          name.textContent = member.name + (member.id === session.playerId ? " (you)" : "");
+          const stateLabel = document.createElement("span");
+          stateLabel.className = "party-player-state";
+          const player = session.game && session.game.players.find((entry) => entry.id === member.id);
+          stateLabel.textContent = player
+            ? player.lives === 0
+              ? "Out · 0 lives"
+              : !player.alive
+                ? `Reviving · ${player.lives} left`
+                : player.paused
+                  ? `Paused · ${player.lives} lives`
+                  : `${player.lives} lives · ${player.score} pts`
+            : member.id === session.hostId ? "Leader" : "Ready";
+          item.append(name, stateLabel);
+          partyPlayerList.append(item);
+        });
+
+        const inGame = session.game && session.game.phase === "playing";
+        partyStartButton.hidden = !session.isLeader || Boolean(inGame);
+        partyStartButton.disabled = !session.isLeader || !session.connected || members.length < 2;
+        partyStartButton.textContent = session.game && session.game.phase === "finished"
+          ? "Play again"
+          : "Start match";
+      }
+
+      function finishPartyGameIfDecided(game) {
+        if (!game || game.phase !== "playing") return;
+        if (game.players.every((player) => player.lives === 0)) {
+          game.phase = "finished";
+          const topScorer = game.players.slice().sort((a, b) => b.score - a.score)[0];
+          game.winnerId = topScorer ? topScorer.id : null;
+        }
+      }
+
+      function showPartyRoom(session, message) {
+        partyLobbyControls.hidden = true;
+        partyRoomControls.hidden = false;
+        partyCodeDisplay.textContent = session.code;
+        if (message) setPartyStatus(message);
+        renderPartyRoster();
+      }
+
+      function broadcastPartyRoster() {
+        if (!partySession || !partySession.isLeader) return;
+        const session = partySession;
+        const members = partyMembers().map(({ id, name }) => ({ id, name }));
+        renderPartyRoster();
+        sendPartyEvent("party_roster", { hostId: session.hostId, members });
+      }
+
+      function leaveParty(message) {
+        const session = partySession;
+        if (!session) return;
+        partySession = null;
+        session.leaving = true;
+        clearTimeout(session.joinTimeout);
+        clearTimeout(session.connectionTimeout);
+        clearInterval(session.heartbeat);
+        cancelAnimationFrame(animationFrame);
+        if (session.socket) {
+          if (session.socket.readyState === WebSocket.OPEN) {
+            session.ref += 1;
+            session.socket.send(JSON.stringify({
+              topic: session.topic,
+              event: "phx_leave",
+              payload: {},
+              ref: String(session.ref),
+              join_ref: session.joinRef
+            }));
+          }
+          session.socket.close();
+        }
+
+        partyLobbyControls.hidden = false;
+        partyRoomControls.hidden = true;
+        partyPlayerList.replaceChildren();
+        partyCodeDisplay.textContent = "";
+        partyStartButton.disabled = true;
+        modeSelect.disabled = false;
+        modeSelect.value = session.previousMode;
+        updateModeDisplay();
+        resetGame();
+        state = "ready";
+        overlay.hidden = false;
+        overlayIcon.textContent = "↻";
+        overlayTitle.textContent = "Ready when you are";
+        overlayCopy.textContent = "Guide the glow, collect the energy, and see how long you can last.";
+        earnedBadge.hidden = true;
+        scoreForm.hidden = true;
+        scoreSetupMessage.hidden = true;
+        startButton.hidden = false;
+        startButton.textContent = "Start game";
+        pauseButton.hidden = true;
+        statusEl.textContent = "Ready to play";
+        setPartyStatus(message || "Create a party or join with a code.");
+        draw();
+      }
+
+      function handlePartyJoin(session) {
+        session.connected = true;
+        clearTimeout(session.connectionTimeout);
+        session.socket.send(JSON.stringify({
+          topic: session.topic,
+          event: "presence",
+          payload: {
+            type: "presence",
+            event: "track",
+            payload: { id: session.playerId, name: session.name, leader: session.isLeader }
+          },
+          ref: "2",
+          join_ref: session.joinRef
+        }));
+        session.heartbeat = setInterval(() => {
+          if (!session.socket || session.socket.readyState !== WebSocket.OPEN) return;
+          session.ref += 1;
+          session.socket.send(JSON.stringify({
+            topic: "phoenix",
+            event: "heartbeat",
+            payload: {},
+            ref: String(session.ref),
+            join_ref: null
+          }));
+        }, 25_000);
+
+        if (session.isLeader) {
+          session.accepted = true;
+          session.members[session.playerId] = { id: session.playerId, name: session.name };
+          state = "party-lobby";
+          showPartyRoom(session, "Party created. Share the code and wait for players to join.");
+          broadcastPartyRoster();
+        } else {
+          setPartyStatus("Joining party…");
+          sendPartyEvent("join_request", {
+            playerId: session.playerId,
+            name: session.name
+          });
+          session.joinTimeout = setTimeout(() => {
+            if (partySession === session && !session.accepted) {
+              leaveParty("No active party accepted that code. Check it and try again.");
+            }
+          }, 6000);
+        }
+      }
+
+      function startPartyConnection(code, isLeader, name) {
+        const session = {
+          code,
+          topic: `realtime:snake-party-${code.toLowerCase()}`,
+          playerId: getPartyPlayerId(),
+          hostId: isLeader ? getPartyPlayerId() : null,
+          name,
+          isLeader,
+          members: Object.create(null),
+          game: null,
+          socket: null,
+          ref: 1,
+          joinRef: "1",
+          connected: false,
+          accepted: false,
+          previousMode: modeSelect.value,
+          pendingDirection: null,
+          lastStep: 0,
+          leaving: false
+        };
+        if (isLeader) session.members[session.playerId] = { id: session.playerId, name };
+        partySession = session;
+        modeSelect.value = "endless";
+        updateModeDisplay();
+        resetGame();
+        modeSelect.disabled = true;
+        state = "party-lobby";
+        overlay.hidden = false;
+        overlayTitle.textContent = isLeader ? "Waiting for your party" : "Joining your party";
+        overlayCopy.textContent = isLeader
+          ? "Share the party code. The leader can start when at least two players are ready."
+          : "Connecting to the party lobby…";
+        earnedBadge.hidden = true;
+        scoreForm.hidden = true;
+        scoreSetupMessage.hidden = true;
+        startButton.hidden = true;
+        pauseButton.hidden = true;
+        statusEl.textContent = "Party lobby";
+        showPartyRoom(session, isLeader ? "Connecting to the multiplayer lobby…" : "Connecting to the party…");
+
+        try {
+          const url = new URL("/realtime/v1/websocket", SUPABASE_URL);
+          url.protocol = "wss:";
+          url.searchParams.set("apikey", SUPABASE_PUBLISHABLE_KEY);
+          url.searchParams.set("vsn", "1.0.0");
+          const socket = new WebSocket(url);
+          session.socket = socket;
+          session.connectionTimeout = setTimeout(() => {
+            if (partySession === session && !session.connected) {
+              leaveParty("Multiplayer connection timed out. Check your connection and try again.");
+            }
+          }, 10_000);
+          socket.addEventListener("open", () => {
+            if (partySession !== session) return;
+            socket.send(JSON.stringify({
+              topic: session.topic,
+              event: "phx_join",
+              payload: {
+                config: {
+                  broadcast: { ack: false, self: false },
+                  presence: { enabled: true, key: session.playerId },
+                  private: false
+                }
+              },
+              ref: "1",
+              join_ref: session.joinRef
+            }));
+          });
+          socket.addEventListener("message", (event) => {
+            if (partySession !== session) return;
+            handlePartySocketMessage(session, event.data);
+          });
+          socket.addEventListener("error", () => {
+            if (partySession === session) setPartyStatus("Multiplayer connection failed. Check your connection and try again.");
+          });
+          socket.addEventListener("close", () => {
+            if (partySession === session && !session.leaving) {
+              leaveParty("Multiplayer connection lost. Rejoin to continue.");
+            }
+          });
+        } catch (error) {
+          leaveParty(`Couldn't connect to multiplayer: ${error.message}`);
+        }
+      }
+
+      function createParty() {
+        if (!canEnterParty()) {
+          return;
+        }
+        const name = validPartyName(partyPlayerNameInput.value);
+        if (!name) {
+          setPartyStatus("Enter a name between 1 and 20 characters.");
+          partyPlayerNameInput.focus();
+          return;
+        }
+        partyPlayerNameInput.value = name;
+        startPartyConnection(generatePartyCode(), true, name);
+      }
+
+      function joinParty() {
+        if (!canEnterParty()) {
+          return;
+        }
+        const name = validPartyName(partyPlayerNameInput.value);
+        const code = partyJoinCodeInput.value.trim().toUpperCase();
+        if (!name) {
+          setPartyStatus("Enter a name between 1 and 20 characters.");
+          partyPlayerNameInput.focus();
+          return;
+        }
+        if (!/^[A-HJ-NP-Z2-9]{8}$/.test(code)) {
+          setPartyStatus("Enter the 8-character party code.");
+          partyJoinCodeInput.focus();
+          return;
+        }
+        partyPlayerNameInput.value = name;
+        startPartyConnection(code, false, name);
+      }
+
+      function canEnterParty() {
+        if (partySession || (state !== "ready" && state !== "over")) {
+          setPartyStatus("Finish your current game before creating or joining a party.");
+          return false;
+        }
+        if (state === "over" && !scoreForm.hidden && !scoreSubmitted) {
+          setPartyStatus("Submit your current score before leaving this run.");
+          return false;
+        }
+        return true;
+      }
+
+      function handlePartySocketMessage(session, rawMessage) {
+        let message;
+        try {
+          message = JSON.parse(rawMessage);
+        } catch {
+          return;
+        }
+        if (message.event === "phx_reply" && message.ref === "1") {
+          if (message.payload && message.payload.status === "ok") {
+            handlePartyJoin(session);
+          } else {
+            leaveParty("Couldn't join the multiplayer channel. Try again.");
+          }
+          return;
+        }
+        if (message.event === "presence_diff") {
+          handlePartyPresenceDiff(session, message.payload || {});
+          return;
+        }
+        if (message.event !== "broadcast" || !message.payload) return;
+        handlePartyBroadcast(session, message.payload.event, message.payload.payload || {});
+      }
+
+      function handlePartyPresenceDiff(session, diff) {
+        const leaves = diff.leaves || {};
+        const leavingIds = Object.keys(leaves);
+        if (!leavingIds.length) return;
+        if (session.isLeader) {
+          leavingIds.forEach((id) => {
+            if (id === session.playerId || !session.members[id]) return;
+            delete session.members[id];
+            if (session.game) {
+              const player = session.game.players.find((entry) => entry.id === id);
+              if (player) {
+                player.alive = false;
+                player.paused = false;
+                player.lives = 0;
+                player.respawnAtTick = null;
+              }
+            }
+          });
+          broadcastPartyRoster();
+          if (session.game) {
+            finishPartyGameIfDecided(session.game);
+            renderPartyGame();
+            broadcastPartySnapshot();
+          }
+        } else if (leavingIds.includes(session.hostId)) {
+          leaveParty("The party leader disconnected.");
+        }
+      }
+
+      function handlePartyBroadcast(session, eventName, payload) {
+        if (partySession !== session) return;
+        if (eventName === "join_request" && session.isLeader) {
+          const playerId = typeof payload.playerId === "string" ? payload.playerId : "";
+          const name = validPartyName(typeof payload.name === "string" ? payload.name : "");
+          if (!/^[a-f0-9]{24}$/.test(playerId) || !name) return;
+          if (session.members[playerId]) return;
+          if (session.game || Object.keys(session.members).length >= 4) {
+            sendPartyEvent("join_rejected", { playerId, reason: session.game ? "Match already started." : "Party is full." });
+            return;
+          }
+          session.members[playerId] = { id: playerId, name };
+          broadcastPartyRoster();
+          return;
+        }
+        if (eventName === "join_rejected" && payload.playerId === session.playerId) {
+          leaveParty(payload.reason || "This party can't accept another player.");
+          return;
+        }
+        if (eventName === "party_roster" && !session.isLeader) {
+          if (typeof payload.hostId !== "string" || !Array.isArray(payload.members)) return;
+          session.hostId = payload.hostId;
+          session.members = Object.create(null);
+          payload.members.slice(0, 4).forEach((member) => {
+            const name = member && typeof member.name === "string" ? validPartyName(member.name) : null;
+            if (!member || typeof member.id !== "string" || !/^[a-f0-9]{24}$/.test(member.id) || !name) return;
+            session.members[member.id] = { id: member.id, name };
+          });
+          if (session.members[session.playerId]) {
+            session.accepted = true;
+            clearTimeout(session.joinTimeout);
+            state = "party-lobby";
+            showPartyRoom(session, "Joined. Wait for the leader to start the match.");
+            overlayTitle.textContent = "Waiting for the leader";
+          }
+          renderPartyRoster();
+          return;
+        }
+        if (eventName === "party_control" && session.isLeader) {
+          applyPartyControl(payload);
+          return;
+        }
+        if (eventName === "party_state_request" && session.isLeader) {
+          broadcastPartyRoster();
+          if (session.game) broadcastPartySnapshot();
+          return;
+        }
+        if (eventName === "party_start" || eventName === "party_snapshot") {
+          if (!session.isLeader && payload.hostId === session.hostId && isValidPartyGame(payload.game)) {
+            if (eventName === "party_start") session.pendingDirection = null;
+            session.game = payload.game;
+            renderPartyGame();
+          }
+          return;
+        }
+        if (eventName === "party_exit" && session.isLeader && typeof payload.playerId === "string") {
+          handlePartyPresenceDiff(session, { leaves: { [payload.playerId]: { metas: [] } } });
+        }
+      }
+
+      function createPartyGame() {
+        const starts = [
+          { x: 3, y: 3, direction: "right" },
+          { x: columns - 4, y: rows - 4, direction: "left" },
+          { x: 3, y: rows - 4, direction: "up" },
+          { x: columns - 4, y: 3, direction: "down" }
+        ];
+        const players = partyMembers().slice(0, 4).map((member, index) => {
+          const start = starts[index];
+          const vector = PARTY_DIRECTIONS[start.direction];
+          return {
+            id: member.id,
+            name: member.name,
+            color: PARTY_COLORS[index],
+            direction: start.direction,
+            snake: Array.from({ length: 4 }, (_, part) => ({
+              x: start.x - vector.x * part,
+              y: start.y - vector.y * part
+            })),
+            score: 0,
+            lives: PARTY_LIVES,
+            alive: true,
+            paused: false,
+            respawnAtTick: null
+          };
+        });
+        const game = {
+          phase: "playing",
+          matchId: generatePartyMatchId(),
+          players,
+          fruit: null,
+          basicSinceBonus: 0,
+          bonusPending: false,
+          bonusIndex: 0,
+          tick: 0,
+          winnerId: null
+        };
+        game.fruit = randomPartyFruit(game);
+        return game;
+      }
+
+      function generatePartyMatchId() {
+        if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
+        const bytes = new Uint8Array(16);
+        crypto.getRandomValues(bytes);
+        const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+        return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+      }
+
+      function partyOccupiedCells(game) {
+        return new Set(game.players
+          .filter((player) => player.alive)
+          .flatMap((player) => player.snake.map((segment) => `${segment.x},${segment.y}`)));
+      }
+
+      function randomPartyFruit(game) {
+        const occupied = partyOccupiedCells(game);
+        const available = [];
+        for (let x = 0; x < columns; x += 1) {
+          for (let y = 0; y < rows; y += 1) {
+            if (!occupied.has(`${x},${y}`)) available.push({ x, y });
+          }
+        }
+        if (!available.length) return null;
+        const spot = available[Math.floor(Math.random() * available.length)];
+        if (game.bonusPending) {
+          game.bonusPending = false;
+          const bonus = PARTY_BONUS_FRUITS[game.bonusIndex % PARTY_BONUS_FRUITS.length];
+          game.bonusIndex += 1;
+          return { ...spot, ...bonus };
+        }
+        return { ...spot, type: "basic", points: 10, color: "#ff5f91", label: "Basic" };
+      }
+
+      function findPartySpawn(game) {
+        const occupied = partyOccupiedCells(game);
+        const fruitCell = game.fruit ? `${game.fruit.x},${game.fruit.y}` : null;
+        const candidates = [];
+        Object.keys(PARTY_DIRECTIONS).forEach((direction) => {
+          const vector = PARTY_DIRECTIONS[direction];
+          for (let x = 0; x < columns; x += 1) {
+            for (let y = 0; y < rows; y += 1) {
+              const snake = Array.from({ length: 4 }, (_, part) => ({
+                x: x - vector.x * part,
+                y: y - vector.y * part
+              }));
+              const clear = snake.every((segment) => {
+                if (
+                  segment.x < 0 || segment.x >= columns ||
+                  segment.y < 0 || segment.y >= rows
+                ) return false;
+                const key = `${segment.x},${segment.y}`;
+                return !occupied.has(key) && key !== fruitCell;
+              });
+              if (clear) candidates.push({ direction, snake });
+            }
+          }
+        });
+        return candidates.length
+          ? candidates[Math.floor(Math.random() * candidates.length)]
+          : null;
+      }
+
+      function respawnPartyPlayers(game) {
+        game.players
+          .filter((player) =>
+            !player.alive && player.lives > 0 &&
+            player.respawnAtTick !== null && player.respawnAtTick <= game.tick
+          )
+          .forEach((player) => {
+            const spawn = findPartySpawn(game);
+            if (!spawn) {
+              player.respawnAtTick = game.tick + 1;
+              return;
+            }
+            player.direction = spawn.direction;
+            player.snake = spawn.snake;
+            player.alive = true;
+            player.paused = false;
+            player.respawnAtTick = null;
+          });
+      }
+
+      function applyPartyControl(control) {
+        const session = partySession;
+        if (!session || !session.isLeader || !session.game || !control) return;
+        const player = session.game.players.find((entry) => entry.id === control.playerId);
+        if (!player || !player.alive) return;
+        if (typeof control.direction === "string" && PARTY_DIRECTIONS[control.direction]) {
+          const next = PARTY_DIRECTIONS[control.direction];
+          const current = PARTY_DIRECTIONS[player.direction];
+          if (next.x !== -current.x || next.y !== -current.y) {
+            player.direction = control.direction;
+          }
+        }
+        if (typeof control.paused === "boolean") player.paused = control.paused;
+        renderPartyRoster();
+      }
+
+      function controlPartyPlayer(control) {
+        const session = partySession;
+        if (!session || !session.game || session.game.phase !== "playing") return;
+        const player = session.game.players.find((entry) => entry.id === session.playerId);
+        if (!player || !player.alive) return;
+        if (typeof control.direction === "string") {
+          const requested = PARTY_DIRECTIONS[control.direction];
+          const currentName = session.pendingDirection || player.direction;
+          const current = PARTY_DIRECTIONS[currentName];
+          if (!requested || (requested.x === -current.x && requested.y === -current.y) || player.paused) return;
+          session.pendingDirection = control.direction;
+          if (session.isLeader) applyPartyControl({ playerId: player.id, direction: control.direction });
+        } else if (typeof control.paused === "boolean") {
+          if (session.isLeader) applyPartyControl({ playerId: player.id, paused: control.paused });
+          else player.paused = control.paused;
+        }
+        sendPartyEvent("party_control", { playerId: player.id, ...control });
+        renderPartyGame();
+      }
+
+      function partyStep() {
+        const session = partySession;
+        const game = session && session.game;
+        if (!session || !session.isLeader || !game || game.phase !== "playing") return;
+        respawnPartyPlayers(game);
+        const moves = game.players
+          .filter((player) => player.alive && !player.paused)
+          .map((player) => {
+            const vector = PARTY_DIRECTIONS[player.direction];
+            const head = { x: player.snake[0].x + vector.x, y: player.snake[0].y + vector.y };
+            const eating = Boolean(game.fruit && head.x === game.fruit.x && head.y === game.fruit.y);
+            return { player, head, eating, collision: false };
+          });
+        const occupied = new Set();
+        game.players.filter((player) => player.alive).forEach((player) => {
+          const move = moves.find((entry) => entry.player.id === player.id);
+          player.snake.forEach((segment, index) => {
+            const tailVacates = move && !move.eating && index === player.snake.length - 1;
+            if (!tailVacates) occupied.add(`${segment.x},${segment.y}`);
+          });
+        });
+
+        const destinations = new Map();
+        moves.forEach((move) => {
+          const key = `${move.head.x},${move.head.y}`;
+          if (
+            move.head.x < 0 || move.head.x >= columns ||
+            move.head.y < 0 || move.head.y >= rows ||
+            occupied.has(key) || destinations.has(key)
+          ) {
+            move.collision = true;
+          }
+          destinations.set(key, (destinations.get(key) || 0) + 1);
+        });
+        moves.forEach((move) => {
+          if (destinations.get(`${move.head.x},${move.head.y}`) > 1) move.collision = true;
+        });
+
+        moves.forEach((move) => {
+          if (move.collision) {
+            move.player.alive = false;
+            move.player.paused = false;
+            move.player.lives = Math.max(0, move.player.lives - 1);
+            move.player.respawnAtTick = move.player.lives > 0
+              ? game.tick + PARTY_RESPAWN_DELAY_TICKS
+              : null;
+            return;
+          }
+          move.player.snake.unshift(move.head);
+          if (move.eating) {
+            const fruit = game.fruit;
+            move.player.score += fruit.points;
+            if (fruit.type === "basic") {
+              game.basicSinceBonus += 1;
+              if (game.basicSinceBonus >= 5) {
+                game.basicSinceBonus = 0;
+                game.bonusPending = true;
+              }
+            }
+            game.fruit = randomPartyFruit(game);
+          } else {
+            move.player.snake.pop();
+          }
+        });
+
+        game.tick += 1;
+        finishPartyGameIfDecided(game);
+        renderPartyGame();
+        broadcastPartySnapshot();
+      }
+
+      function partyStepInterval(game) {
+        const totalScore = game.players.reduce((sum, player) => sum + player.score, 0);
+        return Math.max(minInterval, initialInterval - Math.floor(totalScore / 20) * 6);
+      }
+
+      function isValidPartyGame(game) {
+        if (
+          !game || !["playing", "finished"].includes(game.phase) ||
+          typeof game.matchId !== "string" ||
+          !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(game.matchId) ||
+          !Array.isArray(game.players) || game.players.length < 2 || game.players.length > 4
+        ) return false;
+        const ids = new Set();
+        const playersValid = game.players.every((player) => {
+          if (
+            !player || typeof player.id !== "string" || !/^[a-f0-9]{24}$/.test(player.id) ||
+            ids.has(player.id) || !validPartyName(player.name) ||
+            !PARTY_DIRECTIONS[player.direction] || !Array.isArray(player.snake) ||
+            player.snake.length < 1 || player.snake.length > columns * rows ||
+            !Number.isSafeInteger(player.score) || player.score < 0 ||
+            !Number.isInteger(player.lives) || player.lives < 0 || player.lives > PARTY_LIVES ||
+            !PARTY_COLORS.includes(player.color) ||
+            typeof player.alive !== "boolean" || typeof player.paused !== "boolean" ||
+            (player.alive && player.lives === 0) ||
+            (player.alive && player.respawnAtTick !== null) ||
+            (player.paused && !player.alive) ||
+            (player.respawnAtTick !== null &&
+              (!Number.isSafeInteger(player.respawnAtTick) || player.respawnAtTick < 0)) ||
+            (player.lives === 0 && player.respawnAtTick !== null) ||
+            (!player.alive && player.lives > 0 && player.respawnAtTick === null)
+          ) return false;
+          ids.add(player.id);
+          return player.snake.every((segment) =>
+            segment && Number.isInteger(segment.x) && segment.x >= 0 && segment.x < columns &&
+            Number.isInteger(segment.y) && segment.y >= 0 && segment.y < rows
+          );
+        });
+        const fruit = game.fruit;
+        const fruitValid = fruit === null || (
+          fruit && Number.isInteger(fruit.x) && fruit.x >= 0 && fruit.x < columns &&
+          Number.isInteger(fruit.y) && fruit.y >= 0 && fruit.y < rows &&
+          ["basic", ...PARTY_BONUS_FRUITS.map((entry) => entry.type)].includes(fruit.type) &&
+          Number.isSafeInteger(fruit.points) && fruit.points > 0 &&
+          typeof fruit.color === "string" && /^#[0-9a-f]{6}$/i.test(fruit.color) &&
+          typeof fruit.label === "string" && fruit.label.length <= 20
+        );
+        if (!playersValid || !fruitValid) return false;
+        const allOutOfLives = game.players.every((player) => player.lives === 0);
+        return typeof game.bonusPending === "boolean" &&
+          Number.isInteger(game.basicSinceBonus) && game.basicSinceBonus >= 0 && game.basicSinceBonus <= 4 &&
+          Number.isInteger(game.bonusIndex) && game.bonusIndex >= 0 &&
+          Number.isSafeInteger(game.tick) && game.tick >= 0 &&
+          (game.phase === "playing"
+            ? !allOutOfLives && game.winnerId === null
+            : allOutOfLives && ids.has(game.winnerId));
+      }
+
+      function broadcastPartySnapshot() {
+        const session = partySession;
+        if (!session || !session.isLeader || !session.game) return;
+        sendPartyEvent("party_snapshot", { hostId: session.hostId, game: session.game });
+      }
+
+      function startPartyMatch() {
+        const session = partySession;
+        if (!session || !session.isLeader || partyMembers().length < 2) return;
+        session.game = createPartyGame();
+        session.resultSubmitted = false;
+        session.pendingDirection = null;
+        session.lastStep = 0;
+        sendPartyEvent("party_start", { hostId: session.hostId, game: session.game });
+        renderPartyGame();
+        cancelAnimationFrame(animationFrame);
+        animationFrame = requestAnimationFrame(loop);
+      }
+
+      function renderPartyGame() {
+        const session = partySession;
+        if (!session || !session.game) return;
+        const game = session.game;
+        const me = game.players.find((player) => player.id === session.playerId);
+        if (session.pendingDirection && me && me.direction === session.pendingDirection) {
+          session.pendingDirection = null;
+        }
+        renderPartyRoster();
+        score = me ? me.score : 0;
+        scoreEl.textContent = String(score).padStart(3, "0");
+        bestEl.textContent = String(best).padStart(3, "0");
+        speedEl.textContent = `${(initialInterval / partyStepInterval(game)).toFixed(1)}×`;
+
+        if (game.phase === "playing") {
+          state = "playing";
+          overlay.hidden = true;
+          startButton.hidden = true;
+          pauseButton.hidden = !me || !me.alive;
+          scoreForm.hidden = true;
+          scoreSetupMessage.hidden = true;
+          statusEl.textContent = !me
+            ? "Watching the party"
+            : me.lives === 0
+              ? "Out of lives - watching the party"
+              : !me.alive
+                ? `Reviving - ${me.lives} lives left`
+            : me.paused ? "Paused - the party keeps moving" : "In the zone";
+          if (me && me.alive) {
+            pauseButton.innerHTML = me.paused ? "▶ <span>Resume</span>" : "Ⅱ <span>Pause</span>";
+            pauseButton.setAttribute("aria-label", me.paused ? "Resume your snake" : "Pause your snake");
+          }
+          setPartyStatus(!me
+            ? "You are watching the party."
+            : me.lives === 0
+              ? "You are out of lives. Watch the remaining players."
+              : !me.alive
+                ? `Reviving with ${me.lives} ${me.lives === 1 ? "life" : "lives"} remaining.`
+            : me.paused
+              ? "Your snake is paused and marked on the board; other players keep moving."
+              : "Use the arrow keys or WASD. Pause only affects your snake.");
+        } else {
+          state = "over";
+          pauseButton.hidden = true;
+          startButton.hidden = true;
+          scoreForm.hidden = true;
+          scoreSetupMessage.hidden = true;
+          overlay.hidden = false;
+          overlayIcon.textContent = "★";
+          overlayTitle.textContent = "Party match over";
+          const winner = game.players.find((player) => player.id === game.winnerId);
+          overlayCopy.textContent = winner
+            ? `${winner.name} finished with the highest score: ${winner.score} points.`
+            : "Everyone is out of lives. The match is complete.";
+          statusEl.textContent = "Party match over";
+          setPartyStatus(winner
+            ? `${winner.name} had the highest score. The leader can start another round.`
+            : "Match over. The leader can start another round.");
+          announcer.textContent = winner ? `${winner.name} had the highest party score.` : "Party match over.";
+          void submitPartyResult(session);
+        }
+        draw();
       }
 
       function randomFood() {
@@ -1134,26 +2212,80 @@
           ctx.restore();
         });
 
-        if (food) {
+        const isPartyFruit = Boolean(partySession && partySession.game);
+        const activeFruit = isPartyFruit ? partySession.game.fruit : food;
+        if (activeFruit) {
           const pulse = 1 + Math.sin(timestamp / 190) * .09;
-          const cx = (food.x + .5) * cell;
-          const cy = (food.y + .5) * cell;
+          const cx = (activeFruit.x + .5) * cell;
+          const cy = (activeFruit.y + .5) * cell;
+          const fruitType = isPartyFruit ? activeFruit.type : "basic";
+          const fruitColor = isPartyFruit ? activeFruit.color : "#ff5f91";
           ctx.save();
-          ctx.shadowColor = "#ff5f91";
+          ctx.shadowColor = fruitColor;
           ctx.shadowBlur = 20;
-          ctx.fillStyle = "#ff5f91";
+          ctx.fillStyle = fruitColor;
           ctx.beginPath();
-          ctx.arc(cx, cy, cell * .28 * pulse, 0, Math.PI * 2);
+          ctx.arc(cx, cy, cell * (fruitType === "basic" ? .28 : .34) * pulse, 0, Math.PI * 2);
           ctx.fill();
           ctx.shadowBlur = 0;
-          ctx.fillStyle = "#ffe5ed";
-          ctx.beginPath();
-          ctx.arc(cx - 2, cy - 2, cell * .07, 0, Math.PI * 2);
-          ctx.fill();
+          if (fruitType === "basic") {
+            ctx.fillStyle = "#ffe5ed";
+            ctx.beginPath();
+            ctx.arc(cx - 2, cy - 2, cell * .07, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            ctx.fillStyle = "#25172c";
+            ctx.font = "bold 9px sans-serif";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(activeFruit.label[0], cx, cy + .5);
+          }
           ctx.restore();
         }
 
-        if (snake) {
+        if (partySession && partySession.game) {
+          partySession.game.players.forEach((player) => {
+            const vector = PARTY_DIRECTIONS[player.direction];
+            const color = player.color || PARTY_COLORS[0];
+            player.snake.forEach((segment, index) => {
+              const inset = index === 0 ? 3 : 4;
+              const x = segment.x * cell + inset;
+              const y = segment.y * cell + inset;
+              const size = cell - inset * 2;
+              ctx.save();
+              ctx.globalAlpha = player.alive ? 1 : .24;
+              ctx.shadowColor = player.paused ? "#dce6e8" : color;
+              ctx.shadowBlur = player.alive && index === 0 ? 13 : 7;
+              ctx.fillStyle = player.paused ? "#71828b" : color;
+              roundedRect(ctx, x, y, size, size, index === 0 ? 8 : 7);
+              ctx.fill();
+              ctx.shadowBlur = 0;
+              if (player.paused) {
+                ctx.strokeStyle = "#f4f8f8";
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+              }
+              ctx.restore();
+
+              if (index === 0 && player.alive && vector) {
+                const eyeForwardX = vector.x * 4;
+                const eyeForwardY = vector.y * 4;
+                const eyeSideX = vector.y * 4;
+                const eyeSideY = -vector.x * 4;
+                ctx.fillStyle = player.paused ? "#182329" : "#082017";
+                for (const side of [-1, 1]) {
+                  ctx.beginPath();
+                  ctx.arc(
+                    (segment.x + .5) * cell + eyeForwardX + eyeSideX * side,
+                    (segment.y + .5) * cell + eyeForwardY + eyeSideY * side,
+                    1.8, 0, Math.PI * 2
+                  );
+                  ctx.fill();
+                }
+              }
+            });
+          });
+        } else if (snake) {
           snake.forEach((segment, index) => {
             const inset = index === 0 ? 3 : 4;
             const x = segment.x * cell + inset;
@@ -1237,7 +2369,14 @@
         const frameDelta = previousFrameTimestamp ? timestamp - previousFrameTimestamp : 0;
         previousFrameTimestamp = timestamp;
         animationFrame = requestAnimationFrame(loop);
-        if (state === "playing") {
+        if (partySession && partySession.isLeader && partySession.game && partySession.game.phase === "playing") {
+          const stepInterval = partyStepInterval(partySession.game);
+          if (!partySession.lastStep) partySession.lastStep = timestamp;
+          if (timestamp - partySession.lastStep >= stepInterval) {
+            partyStep();
+            partySession.lastStep = timestamp;
+          }
+        } else if (!partySession && state === "playing") {
           if (activeMode === "timed") {
             timeRemaining = Math.max(0, timeRemaining - frameDelta);
             timeRemainingEl.textContent = formatTime(timeRemaining);
@@ -1253,6 +2392,7 @@
       }
 
       function startGame() {
+        if (partySession) return;
         cancelAnimationFrame(animationFrame);
         resetGame();
         scoreSubmitted = false;
@@ -1295,6 +2435,11 @@
       }
 
       function pauseGame() {
+        if (partySession && partySession.game && partySession.game.phase === "playing") {
+          const player = partySession.game.players.find((entry) => entry.id === partySession.playerId);
+          if (player && player.alive) controlPartyPlayer({ paused: !player.paused });
+          return;
+        }
         if (state === "playing") {
           state = "paused";
           statusEl.textContent = "Paused";
@@ -1316,13 +2461,11 @@
       }
 
       function setDirection(name) {
-        const directions = {
-          up: { x: 0, y: -1 },
-          down: { x: 0, y: 1 },
-          left: { x: -1, y: 0 },
-          right: { x: 1, y: 0 }
-        };
-        const requested = directions[name];
+        if (partySession && partySession.game && partySession.game.phase === "playing") {
+          controlPartyPlayer({ direction: name });
+          return;
+        }
+        const requested = PARTY_DIRECTIONS[name];
         if (!requested || state !== "playing" || directionChanged) return;
         if (requested.x === -direction.x && requested.y === -direction.y) return;
         nextDirection = requested;
@@ -1410,6 +2553,33 @@
         if (state === "paused") pauseGame();
         else startGame();
       });
+      createPartyButton.addEventListener("click", createParty);
+      joinPartyButton.addEventListener("click", joinParty);
+      partyJoinCodeInput.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") joinParty();
+      });
+      partyPlayerNameInput.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          createParty();
+        }
+      });
+      partyStartButton.addEventListener("click", startPartyMatch);
+      partyLeaveButton.addEventListener("click", () => {
+        if (partySession) {
+          sendPartyEvent("party_exit", { playerId: partySession.playerId });
+        }
+        leaveParty("You left the party.");
+      });
+      copyPartyCodeButton.addEventListener("click", async () => {
+        if (!partySession) return;
+        try {
+          await navigator.clipboard.writeText(partySession.code);
+          setPartyStatus("Party code copied.");
+        } catch {
+          setPartyStatus(`Share this code: ${partySession.code}`);
+        }
+      });
       modeSelect.addEventListener("change", () => {
         updateModeDisplay();
         if (state === "ready") {
@@ -1463,7 +2633,7 @@
         } else if (event.code === "Space" && state !== "ready" && state !== "over") {
           event.preventDefault();
           pauseGame();
-        } else if (event.code === "Enter" && (state === "ready" || state === "over")) {
+        } else if (event.code === "Enter" && !partySession && (state === "ready" || state === "over")) {
           startGame();
         }
       });
