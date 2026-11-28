@@ -1,4 +1,4 @@
-# Neon Snake
+# The Snakes of JEE
 
 A no-build, no-dependency canvas snake game hosted on GitHub Pages.
 
