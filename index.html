@@ -1021,6 +1021,9 @@
       function startGame() {
         cancelAnimationFrame(animationFrame);
         resetGame();
+        scoreSubmitted = false;
+        submitScoreButton.disabled = false;
+        scoreSubmitStatus.textContent = "";
         state = "playing";
         statusEl.textContent = "In the zone";
         overlay.hidden = true;
