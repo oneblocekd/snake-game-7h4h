@@ -728,7 +728,7 @@
 
         leaderboardMessage.textContent = "Loading scores…";
         try {
-          const url = new URL("/rest/v1/snake_scores", SUPABASE_URL);
+          const url = new URL("/rest/v1/snake_leaderboard", SUPABASE_URL);
           url.search = new URLSearchParams({
             select: "id,nickname,score,created_at",
             order: "score.desc,created_at.asc",
@@ -1035,13 +1035,17 @@
           if (leaderboardMessage.textContent.startsWith("Couldn't load")) {
             confirmation = "Score submitted, but updated rankings couldn't be loaded.";
           } else {
-            const position = scores.findIndex((entry) => entry.id === created[0].id);
-            const rank = position < 0
+            const playerBest = scores.find((entry) =>
+              entry.nickname.toLowerCase() === nickname.toLowerCase()
+            );
+            const rank = !playerBest
               ? null
-              : scores.filter((entry) => entry.score > created[0].score).length + 1;
-            confirmation = rank
-              ? `Score submitted! You're ranked #${rank}.`
-              : "Score submitted! It is outside the top 10.";
+              : scores.filter((entry) => entry.score > playerBest.score).length + 1;
+            confirmation = !rank
+              ? "Score submitted! Your best is outside the top 10."
+              : playerBest.score > score
+                ? `Your best score is still ${playerBest.score}, ranked #${rank}.`
+                : `Score saved! You're ranked #${rank}.`;
           }
           scoreSubmitStatus.textContent = confirmation;
           scoreForm.hidden = true;

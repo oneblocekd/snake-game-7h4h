@@ -10,4 +10,4 @@ If you fork the game or use another Supabase project, run `supabase/schema.sql` 
 
 Only use the publishable key in the browser. **Never put a secret or `service_role` key in this app.** Row-level security lets visitors read the leaderboard and submit scores, but not edit or delete rows. Nicknames and scores are public, and scores are self-reported rather than cheat-proof; don't use this leaderboard for prizes or sensitive decisions.
 
-Players choose a nickname when a run ends. The game shows the top 10 scores, with ties sharing a rank. The nickname is remembered in that browser.
+Players choose a nickname when a run ends. The game shows the top 10 personal bests, with nickname matching case-insensitively and ties sharing a rank. Earlier runs remain in the score table, but only each nickname's highest score appears on the leaderboard. The nickname is remembered in that browser.

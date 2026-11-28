@@ -32,3 +32,16 @@ grant usage on schema public to anon;
 revoke all on public.snake_scores from anon;
 grant select, insert on public.snake_scores to anon;
 grant usage, select on sequence public.snake_scores_id_seq to anon;
+
+create or replace view public.snake_leaderboard
+with (security_invoker = true)
+as
+select id, nickname, score, created_at
+from (
+  select distinct on (lower(btrim(nickname)))
+    id, nickname, score, created_at
+  from public.snake_scores
+  order by lower(btrim(nickname)), score desc, created_at asc, id asc
+) personal_bests;
+
+grant select on public.snake_leaderboard to anon;
