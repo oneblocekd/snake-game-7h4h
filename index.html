@@ -789,6 +789,7 @@
       let snake;
       let direction;
       let nextDirection;
+      let directionChanged = false;
       let food;
       let score = 0;
       let best = Number(localStorage.getItem("neon-snake-best") || 0);
@@ -886,6 +887,7 @@
         ];
         direction = { x: 1, y: 0 };
         nextDirection = { x: 1, y: 0 };
+        directionChanged = false;
         score = 0;
         scoreSubmitting = false;
         scoreSubmitted = false;
@@ -977,6 +979,7 @@
 
       function step() {
         direction = nextDirection;
+        directionChanged = false;
         const head = { x: snake[0].x + direction.x, y: snake[0].y + direction.y };
         const eating = head.x === food.x && head.y === food.y;
         const body = eating ? snake : snake.slice(0, -1);
@@ -1082,9 +1085,10 @@
           right: { x: 1, y: 0 }
         };
         const requested = directions[name];
-        if (!requested || state !== "playing") return;
-        if (requested.x === -nextDirection.x && requested.y === -nextDirection.y) return;
+        if (!requested || state !== "playing" || directionChanged) return;
+        if (requested.x === -direction.x && requested.y === -direction.y) return;
         nextDirection = requested;
+        directionChanged = true;
       }
 
       async function submitScore(event) {
@@ -1159,7 +1163,7 @@
 
       async function resetAsCreator(event) {
         event.preventDefault();
-        const code = creatorCodeInput.value;
+        const code = creatorCodeInput.value.trim();
         if (code.length < 32) {
           creatorStatus.textContent = "Enter the creator access code.";
           return;
