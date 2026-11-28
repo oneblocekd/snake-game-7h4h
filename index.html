@@ -514,7 +514,7 @@
 
     .leaderboard-row {
       display: grid;
-      grid-template-columns: 40px minmax(0, 1fr) auto auto;
+      grid-template-columns: 40px auto minmax(0, 1fr) auto;
       align-items: center;
       gap: 10px;
       min-height: 42px;
@@ -694,7 +694,7 @@
       .scorebar.has-timer .stat-label { font-size: 9px; letter-spacing: .05em; }
       .hint { font-size: 11px; }
       .leaderboard { padding: 14px; }
-      .leaderboard-row { grid-template-columns: 32px minmax(0, 1fr) auto auto; gap: 7px; padding: 0 8px; }
+      .leaderboard-row { grid-template-columns: 32px auto minmax(0, 1fr) auto; gap: 7px; padding: 0 8px; }
       .rank-badge { padding: 3px 6px; font-size: 9px; }
     }
 
@@ -990,7 +990,7 @@
             const points = document.createElement("span");
             points.className = "leaderboard-score";
             points.textContent = Number(entry.score).toLocaleString();
-            row.append(rankText, player, badgeElement, points);
+            row.append(rankText, badgeElement, player, points);
             leaderboardList.append(row);
           });
 
