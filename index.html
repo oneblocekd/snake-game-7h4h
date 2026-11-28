@@ -481,6 +481,87 @@
       font-size: 11px;
     }
 
+    .creator-tools {
+      margin-top: 12px;
+      padding: 14px 16px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: rgb(11 18 24 / 65%);
+    }
+
+    .creator-tools summary {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .creator-tools summary:focus-visible {
+      outline: 2px solid var(--mint);
+      outline-offset: 4px;
+      border-radius: 4px;
+    }
+
+    .creator-tools p {
+      margin: 10px 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .creator-form {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .creator-form input {
+      min-width: 180px;
+      min-height: 40px;
+      flex: 1;
+      padding: 0 11px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: var(--page);
+      color: var(--text);
+      font: inherit;
+      font-size: 13px;
+    }
+
+    .creator-form input:focus-visible {
+      outline: 2px solid var(--mint);
+      outline-offset: 2px;
+    }
+
+    .creator-form button {
+      min-height: 40px;
+      padding: 0 12px;
+      border: 1px solid rgb(255 95 145 / 35%);
+      border-radius: 9px;
+      background: rgb(255 95 145 / 10%);
+      color: #ff9fbb;
+      font: inherit;
+      font-size: 12px;
+      font-weight: 650;
+      cursor: pointer;
+    }
+
+    .creator-form button:hover {
+      background: rgb(255 95 145 / 17%);
+    }
+
+    .creator-form button:disabled {
+      cursor: wait;
+      opacity: .6;
+    }
+
+    #creator-status {
+      min-height: 1em;
+      margin: 9px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
     .sr-only {
       position: absolute;
       width: 1px;
@@ -654,6 +735,16 @@
         <p class="leaderboard-note">No sign-in required. Nicknames and scores are public.</p>
       </div>
     </details>
+    <details class="creator-tools">
+      <summary>Creator tools</summary>
+      <p>Reset the shared leaderboard and clear this device’s saved best score and nickname. This cannot be undone.</p>
+      <form class="creator-form" id="creator-form">
+        <label class="sr-only" for="creator-code">Creator access code</label>
+        <input id="creator-code" name="creator-code" type="password" minlength="32" autocomplete="current-password" placeholder="Enter creator access code" required>
+        <button id="creator-reset-button" type="submit">Clear leaderboard &amp; reset game</button>
+      </form>
+      <p id="creator-status" role="status" aria-live="polite"></p>
+    </details>
     <div class="sr-only" id="announcer" aria-live="polite"></div>
   </main>
 
@@ -682,6 +773,10 @@
       const refreshLeaderboardButton = document.querySelector("#refresh-leaderboard");
       const leaderboardDetails = document.querySelector("#leaderboard");
       const leaderboardToggle = document.querySelector("#leaderboard-toggle");
+      const creatorForm = document.querySelector("#creator-form");
+      const creatorCodeInput = document.querySelector("#creator-code");
+      const creatorResetButton = document.querySelector("#creator-reset-button");
+      const creatorStatus = document.querySelector("#creator-status");
 
       const SUPABASE_URL = "https://djasjkocltpttoxtyidx.supabase.co";
       const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_Xul8JihJUFlsAG0jCx2k6A_AO3kb83S";
@@ -1059,12 +1154,51 @@
         }
       }
 
+      async function resetAsCreator(event) {
+        event.preventDefault();
+        const code = creatorCodeInput.value;
+        if (code.length < 32) {
+          creatorStatus.textContent = "Enter the creator access code.";
+          return;
+        }
+        if (!window.confirm("Clear all shared leaderboard scores and reset this device’s saved game data? This cannot be undone.")) {
+          return;
+        }
+
+        creatorResetButton.disabled = true;
+        creatorStatus.textContent = "Verifying code and resetting…";
+        try {
+          const response = await fetch(new URL("/rest/v1/rpc/reset_snake_game", SUPABASE_URL), {
+            method: "POST",
+            headers: supabaseHeaders({ "Content-Type": "application/json" }),
+            body: JSON.stringify({ p_code: code })
+          });
+          const result = await response.json();
+          if (!response.ok) throw new Error(result.message || `Request failed (${response.status})`);
+          if (result !== true) {
+            creatorStatus.textContent = "That creator code wasn't accepted.";
+            creatorCodeInput.select();
+            return;
+          }
+
+          localStorage.removeItem("neon-snake-best");
+          localStorage.removeItem("neon-snake-nickname");
+          creatorStatus.textContent = "Leaderboard cleared. Resetting this game…";
+          window.location.reload();
+        } catch (error) {
+          creatorStatus.textContent = `Couldn't reset the game: ${error.message}`;
+        } finally {
+          creatorResetButton.disabled = false;
+        }
+      }
+
       startButton.addEventListener("click", () => {
         if (state === "paused") pauseGame();
         else startGame();
       });
       pauseButton.addEventListener("click", pauseGame);
       scoreForm.addEventListener("submit", submitScore);
+      creatorForm.addEventListener("submit", resetAsCreator);
       leaderboardDetails.addEventListener("toggle", () => {
         leaderboardToggle.setAttribute("aria-expanded", String(leaderboardDetails.open));
         if (leaderboardDetails.open) void loadLeaderboard();

@@ -45,3 +45,49 @@ from (
 ) personal_bests;
 
 grant select on public.snake_leaderboard to anon;
+
+create extension if not exists pgcrypto with schema extensions;
+
+create schema if not exists private;
+revoke all on schema private from public, anon, authenticated;
+
+create table if not exists private.creator_access_code (
+  singleton boolean primary key default true check (singleton),
+  code_hash text not null
+);
+revoke all on private.creator_access_code from public, anon, authenticated;
+alter table private.creator_access_code enable row level security;
+
+insert into private.creator_access_code (singleton, code_hash)
+values (true, '3ae4ca065a6e439698cfdaac1dd34224a52704510089d3e244e6d65e204e8021')
+on conflict (singleton) do update
+set code_hash = excluded.code_hash;
+
+create or replace function public.reset_snake_game(p_code text)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  stored_code_hash text;
+begin
+  select code_hash
+  into stored_code_hash
+  from private.creator_access_code
+  where singleton = true;
+
+  if stored_code_hash is null
+    or p_code is null
+    or encode(extensions.digest(p_code, 'sha256'), 'hex') <> stored_code_hash
+  then
+    return false;
+  end if;
+
+  delete from public.snake_scores;
+  return true;
+end;
+$function$;
+
+revoke all on function public.reset_snake_game(text) from public, anon, authenticated;
+grant execute on function public.reset_snake_game(text) to anon;
