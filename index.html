@@ -371,20 +371,56 @@
       background: linear-gradient(145deg, rgb(17 27 36 / 95%), rgb(11 18 24 / 95%));
     }
 
-    .leaderboard-header {
+    .leaderboard-toggle {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      cursor: pointer;
+      list-style: none;
+    }
+
+    .leaderboard-toggle::-webkit-details-marker { display: none; }
+
+    .leaderboard-toggle:focus-visible {
+      outline: 2px solid var(--mint);
+      outline-offset: 4px;
+      border-radius: 4px;
+    }
+
+    .leaderboard-action {
+      flex: 0 0 auto;
+      color: var(--mint);
+      font-size: 12px;
+      font-weight: 650;
+    }
+
+    .leaderboard-toggle[aria-expanded="true"] .leaderboard-action::after {
+      content: " ↑";
+    }
+
+    .leaderboard-toggle[aria-expanded="false"] .leaderboard-action::after {
+      content: " ↓";
+    }
+
+    .leaderboard-content {
+      padding-top: 14px;
+    }
+
+    .leaderboard-actions {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
     }
 
-    .leaderboard-header h2 {
+    .leaderboard-toggle h2 {
       margin: 0;
       font-size: 16px;
       letter-spacing: -.02em;
     }
 
-    .leaderboard-header p {
+    .leaderboard-toggle p, .leaderboard-actions p {
       margin: 4px 0 0;
       color: var(--muted);
       font-size: 12px;
@@ -600,18 +636,24 @@
       <button type="button" data-dir="down" aria-label="Move down">↓</button>
       <button type="button" data-dir="right" aria-label="Move right">→</button>
     </div>
-    <section class="leaderboard" aria-labelledby="leaderboard-title">
-      <div class="leaderboard-header">
+    <details class="leaderboard" id="leaderboard">
+      <summary class="leaderboard-toggle" id="leaderboard-toggle" aria-expanded="false">
         <div>
           <h2 id="leaderboard-title">Global leaderboard</h2>
-          <p>Top scores from players everywhere</p>
+          <p>See how you rank against other players</p>
         </div>
-        <button class="icon-button" id="refresh-leaderboard" type="button" aria-label="Refresh leaderboard" title="Refresh leaderboard">↻</button>
+        <span class="leaderboard-action">View rankings</span>
+      </summary>
+      <div class="leaderboard-content">
+        <div class="leaderboard-actions">
+          <p>Top scores from players everywhere</p>
+          <button class="icon-button" id="refresh-leaderboard" type="button" aria-label="Refresh leaderboard" title="Refresh leaderboard">↻</button>
+        </div>
+        <ol class="leaderboard-list" id="leaderboard-list" aria-live="polite"></ol>
+        <p class="leaderboard-message" id="leaderboard-message" role="status">Open leaderboard to load current rankings.</p>
+        <p class="leaderboard-note">No sign-in required. Nicknames and scores are public.</p>
       </div>
-      <ol class="leaderboard-list" id="leaderboard-list" aria-live="polite"></ol>
-      <p class="leaderboard-message" id="leaderboard-message" role="status">Leaderboard setup is required to load scores.</p>
-      <p class="leaderboard-note">No sign-in required. Nicknames and scores are public.</p>
-    </section>
+    </details>
     <div class="sr-only" id="announcer" aria-live="polite"></div>
   </main>
 
@@ -638,6 +680,8 @@
       const leaderboardList = document.querySelector("#leaderboard-list");
       const leaderboardMessage = document.querySelector("#leaderboard-message");
       const refreshLeaderboardButton = document.querySelector("#refresh-leaderboard");
+      const leaderboardDetails = document.querySelector("#leaderboard");
+      const leaderboardToggle = document.querySelector("#leaderboard-toggle");
 
       const SUPABASE_URL = "https://djasjkocltpttoxtyidx.supabase.co";
       const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_Xul8JihJUFlsAG0jCx2k6A_AO3kb83S";
@@ -1003,7 +1047,12 @@
       });
       pauseButton.addEventListener("click", pauseGame);
       scoreForm.addEventListener("submit", submitScore);
-      refreshLeaderboardButton.addEventListener("click", () => {
+      leaderboardDetails.addEventListener("toggle", () => {
+        leaderboardToggle.setAttribute("aria-expanded", String(leaderboardDetails.open));
+        if (leaderboardDetails.open) void loadLeaderboard();
+      });
+      refreshLeaderboardButton.addEventListener("click", (event) => {
+        event.stopPropagation();
         void loadLeaderboard();
       });
 
@@ -1054,7 +1103,6 @@
 
       resetGame();
       draw();
-      void loadLeaderboard();
       startButton.focus({ preventScroll: true });
     })();
   </script>
