@@ -505,6 +505,19 @@
     }
 
     .party-room-controls { margin-top: 14px; }
+    .party-team-name {
+      display: grid;
+      gap: 7px;
+      margin: 14px 0;
+    }
+
+    .party-team-name p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.4;
+    }
+
     .party-panel [hidden] { display: none; }
     .party-code-row { justify-content: space-between; }
     .party-code-label { color: var(--muted); font-size: 11px; }
@@ -949,6 +962,11 @@
             <span class="party-code-value" id="party-code"></span>
             <button class="icon-button" id="copy-party-code" type="button" aria-label="Copy party code">Copy</button>
           </div>
+          <div class="party-team-name">
+            <label for="party-team-name">Team name</label>
+            <input id="party-team-name" type="text" maxlength="20" autocomplete="organization" required>
+            <p>Multiplayer leaderboard entries use your team’s combined score.</p>
+          </div>
           <ol class="party-player-list" id="party-player-list" aria-label="Party players"></ol>
           <div class="party-room-actions">
             <button class="primary-button" id="party-start-button" type="button" hidden>Start match</button>
@@ -1025,6 +1043,7 @@
       const partyLobbyControls = document.querySelector("#party-lobby-controls");
       const partyRoomControls = document.querySelector("#party-room-controls");
       const partyPlayerNameInput = document.querySelector("#party-player-name");
+      const partyTeamNameInput = document.querySelector("#party-team-name");
       const partyJoinCodeInput = document.querySelector("#party-join-code");
       const createPartyButton = document.querySelector("#create-party-button");
       const joinPartyButton = document.querySelector("#join-party-button");
@@ -1037,9 +1056,12 @@
       const SUPABASE_URL = "https://djasjkocltpttoxtyidx.supabase.co";
       const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_Xul8JihJUFlsAG0jCx2k6A_AO3kb83S";
       const PLAYER_TOKEN_KEY = "neon-snake-player-token";
+      const TEAM_NAME_KEY = "neon-snake-team-name";
       const PARTY_COLORS = ["#6affc5", "#ff769b", "#72b7ff", "#ffd166"];
       const PARTY_LIVES = 3;
       const PARTY_RESPAWN_DELAY_TICKS = 5;
+      const PARTY_MAX_CATCH_UP_TICKS = 4;
+      const PARTY_INPUT_QUEUE_LIMIT = 2;
       const PARTY_BONUS_FRUITS = [
         { type: "citrus", points: 30, color: "#ffc857", label: "Citrus" },
         { type: "berry", points: 50, color: "#b783ff", label: "Berry" },
@@ -1129,10 +1151,11 @@
           button.setAttribute("aria-pressed", String(button.dataset.leaderboardMode === leaderboardMode));
         });
         leaderboardModeDescription.textContent = leaderboardMode === "multiplayer"
-          ? "Top 10 multiplayer personal bests"
+          ? "Top 10 multiplayer team scores"
           : `Top 10 personal bests in ${modeLabels[leaderboardMode]} mode`;
       }
       nicknameInput.value = localStorage.getItem("neon-snake-nickname") || "";
+      partyTeamNameInput.value = localStorage.getItem(TEAM_NAME_KEY) || "";
 
       function hasSupabaseConfig() {
         return Boolean(SUPABASE_URL && SUPABASE_PUBLISHABLE_KEY);
@@ -1230,15 +1253,20 @@
       }
 
       async function submitPartyResult(session) {
-        if (session.resultSubmitted || !session.game) return;
-        session.resultSubmitted = true;
+        if (!session.game) return;
         leaderboardMode = "multiplayer";
         updateLeaderboardModeDisplay();
-
-        const player = session.game.players.find((entry) => entry.id === session.playerId);
-        if (!player || player.score <= 0) {
+        if (!session.isLeader || session.resultSubmitted) return;
+        session.resultSubmitted = true;
+        const teamScore = session.game.players.reduce((sum, player) => sum + player.score, 0);
+        const teamName = validTeamName(session.game.teamName);
+        if (!teamName) {
+          if (partySession === session) setPartyStatus("The team name is missing; the result was not saved.");
+          return;
+        }
+        if (teamScore <= 0) {
           if (leaderboardDetails.open) void loadLeaderboard();
-          if (partySession === session) setPartyStatus("No points scored, so there is no multiplayer leaderboard entry to save.");
+          if (partySession === session) setPartyStatus("No points scored, so there is no team leaderboard entry to save.");
           return;
         }
         if (!hasSupabaseConfig()) {
@@ -1253,8 +1281,8 @@
             headers: supabaseHeaders({ "Content-Type": "application/json" }),
             body: JSON.stringify({
               p_match_id: session.game.matchId,
-              p_nickname: session.name,
-              p_score: player.score,
+              p_nickname: teamName,
+              p_score: teamScore,
               p_owner_token: getPlayerToken()
             })
           });
@@ -1262,24 +1290,24 @@
           if (!response.ok) throw new Error(result.message || `Request failed (${response.status})`);
           if (result.status === "name_taken") {
             if (partySession === session) {
-              setPartyStatus("Score not saved: that nickname belongs to another device. Choose another next match.");
+              setPartyStatus("Team score not saved: that team name is claimed by another device. Choose another name.");
             }
             return;
           }
           if (result.status !== "ok") throw new Error("Supabase did not confirm the multiplayer score.");
 
-          localStorage.setItem("neon-snake-nickname", session.name);
+          localStorage.setItem(TEAM_NAME_KEY, teamName);
           const scores = await loadLeaderboard();
           const ownBest = scores.find((entry) =>
-            entry.nickname.toLowerCase() === session.name.toLowerCase()
+            entry.nickname.toLowerCase() === teamName.toLowerCase()
           );
           const rank = ownBest
             ? scores.filter((entry) => entry.score > ownBest.score).length + 1
             : null;
           if (partySession === session) {
             setPartyStatus(rank
-              ? `Score saved to the multiplayer leaderboard at rank #${rank}.`
-              : "Score saved to the multiplayer leaderboard.");
+              ? `Team score saved to the multiplayer leaderboard at rank #${rank}.`
+              : "Team score saved to the multiplayer leaderboard.");
           }
         } catch (error) {
           if (partySession === session) {
@@ -1315,6 +1343,10 @@
           : null;
       }
 
+      function validTeamName(value) {
+        return validPartyName(value);
+      }
+
       function setPartyStatus(message) {
         if (partyStatus.textContent !== message) partyStatus.textContent = message;
       }
@@ -1345,6 +1377,11 @@
         if (!partySession) return;
         const session = partySession;
         const members = partyMembers();
+        const inGame = session.game && session.game.phase === "playing";
+        if (partyTeamNameInput.value !== session.teamName) {
+          partyTeamNameInput.value = session.teamName;
+        }
+        partyTeamNameInput.disabled = !session.isLeader || Boolean(inGame);
         partyPlayerList.replaceChildren();
         members.forEach((member) => {
           const item = document.createElement("li");
@@ -1368,7 +1405,6 @@
           partyPlayerList.append(item);
         });
 
-        const inGame = session.game && session.game.phase === "playing";
         partyStartButton.hidden = !session.isLeader || Boolean(inGame);
         partyStartButton.disabled = !session.isLeader || !session.connected || members.length < 2;
         partyStartButton.textContent = session.game && session.game.phase === "finished"
@@ -1398,7 +1434,7 @@
         const session = partySession;
         const members = partyMembers().map(({ id, name }) => ({ id, name }));
         renderPartyRoster();
-        sendPartyEvent("party_roster", { hostId: session.hostId, members });
+        sendPartyEvent("party_roster", { hostId: session.hostId, members, teamName: session.teamName });
       }
 
       function leaveParty(message) {
@@ -1502,6 +1538,7 @@
           playerId: getPartyPlayerId(),
           hostId: isLeader ? getPartyPlayerId() : null,
           name,
+          teamName: isLeader ? (validTeamName(localStorage.getItem(TEAM_NAME_KEY) || "") || "") : "",
           isLeader,
           members: Object.create(null),
           game: null,
@@ -1512,6 +1549,7 @@
           accepted: false,
           previousMode: modeSelect.value,
           pendingDirection: null,
+          directionQueues: Object.create(null),
           lastStep: 0,
           leaving: false
         };
@@ -1657,6 +1695,7 @@
           leavingIds.forEach((id) => {
             if (id === session.playerId || !session.members[id]) return;
             delete session.members[id];
+            delete session.directionQueues[id];
             if (session.game) {
               const player = session.game.players.find((entry) => entry.id === id);
               if (player) {
@@ -1685,8 +1724,9 @@
           const name = validPartyName(typeof payload.name === "string" ? payload.name : "");
           if (!/^[a-f0-9]{24}$/.test(playerId) || !name) return;
           if (session.members[playerId]) return;
-          if (session.game || Object.keys(session.members).length >= 4) {
-            sendPartyEvent("join_rejected", { playerId, reason: session.game ? "Match already started." : "Party is full." });
+          const matchInProgress = session.game && session.game.phase === "playing";
+          if (matchInProgress || Object.keys(session.members).length >= 4) {
+            sendPartyEvent("join_rejected", { playerId, reason: matchInProgress ? "Match already started." : "Party is full." });
             return;
           }
           session.members[playerId] = { id: playerId, name };
@@ -1700,6 +1740,9 @@
         if (eventName === "party_roster" && !session.isLeader) {
           if (typeof payload.hostId !== "string" || !Array.isArray(payload.members)) return;
           session.hostId = payload.hostId;
+          session.teamName = typeof payload.teamName === "string"
+            ? validTeamName(payload.teamName) || ""
+            : "";
           session.members = Object.create(null);
           payload.members.slice(0, 4).forEach((member) => {
             const name = member && typeof member.name === "string" ? validPartyName(member.name) : null;
@@ -1728,6 +1771,7 @@
         if (eventName === "party_start" || eventName === "party_snapshot") {
           if (!session.isLeader && payload.hostId === session.hostId && isValidPartyGame(payload.game)) {
             if (eventName === "party_start") session.pendingDirection = null;
+            session.teamName = payload.game.teamName;
             session.game = payload.game;
             renderPartyGame();
           }
@@ -1767,6 +1811,7 @@
         const game = {
           phase: "playing",
           matchId: generatePartyMatchId(),
+          teamName: partySession.teamName,
           players,
           fruit: null,
           basicSinceBonus: 0,
@@ -1867,10 +1912,20 @@
         const player = session.game.players.find((entry) => entry.id === control.playerId);
         if (!player || !player.alive) return;
         if (typeof control.direction === "string" && PARTY_DIRECTIONS[control.direction]) {
+          if (player.paused) return;
+          const queue = session.directionQueues[player.id] || [];
+          const comparisonDirection = queue.length >= PARTY_INPUT_QUEUE_LIMIT
+            ? queue[queue.length - 2]
+            : queue[queue.length - 1] || player.direction;
           const next = PARTY_DIRECTIONS[control.direction];
-          const current = PARTY_DIRECTIONS[player.direction];
-          if (next.x !== -current.x || next.y !== -current.y) {
-            player.direction = control.direction;
+          const current = PARTY_DIRECTIONS[comparisonDirection];
+          if (
+            control.direction !== comparisonDirection &&
+            (next.x !== -current.x || next.y !== -current.y)
+          ) {
+            if (queue.length >= PARTY_INPUT_QUEUE_LIMIT) queue[queue.length - 1] = control.direction;
+            else queue.push(control.direction);
+            session.directionQueues[player.id] = queue;
           }
         }
         if (typeof control.paused === "boolean") player.paused = control.paused;
@@ -1884,9 +1939,12 @@
         if (!player || !player.alive) return;
         if (typeof control.direction === "string") {
           const requested = PARTY_DIRECTIONS[control.direction];
-          const currentName = session.pendingDirection || player.direction;
-          const current = PARTY_DIRECTIONS[currentName];
-          if (!requested || (requested.x === -current.x && requested.y === -current.y) || player.paused) return;
+          const current = PARTY_DIRECTIONS[player.direction];
+          if (
+            !requested || control.direction === player.direction ||
+            (requested.x === -current.x && requested.y === -current.y) ||
+            player.paused
+          ) return;
           session.pendingDirection = control.direction;
           if (session.isLeader) applyPartyControl({ playerId: player.id, direction: control.direction });
         } else if (typeof control.paused === "boolean") {
@@ -1902,6 +1960,14 @@
         const game = session && session.game;
         if (!session || !session.isLeader || !game || game.phase !== "playing") return;
         respawnPartyPlayers(game);
+        game.players.forEach((player) => {
+          if (!player.alive || player.paused) return;
+          const queue = session.directionQueues[player.id];
+          if (queue && queue.length) {
+            player.direction = queue.shift();
+            if (!queue.length) delete session.directionQueues[player.id];
+          }
+        });
         const moves = game.players
           .filter((player) => player.alive && !player.paused)
           .map((player) => {
@@ -1939,6 +2005,8 @@
           if (move.collision) {
             move.player.alive = false;
             move.player.paused = false;
+            delete session.directionQueues[move.player.id];
+            if (move.player.id === session.playerId) session.pendingDirection = null;
             move.player.lives = Math.max(0, move.player.lives - 1);
             move.player.respawnAtTick = move.player.lives > 0
               ? game.tick + PARTY_RESPAWN_DELAY_TICKS
@@ -1978,6 +2046,8 @@
           !game || !["playing", "finished"].includes(game.phase) ||
           typeof game.matchId !== "string" ||
           !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(game.matchId) ||
+          typeof game.teamName !== "string" || !validTeamName(game.teamName) ||
+          validTeamName(game.teamName) !== game.teamName ||
           !Array.isArray(game.players) || game.players.length < 2 || game.players.length > 4
         ) return false;
         const ids = new Set();
@@ -2034,9 +2104,20 @@
       function startPartyMatch() {
         const session = partySession;
         if (!session || !session.isLeader || partyMembers().length < 2) return;
+        const teamName = validTeamName(partyTeamNameInput.value);
+        if (!teamName) {
+          setPartyStatus("Enter a team name between 1 and 20 characters before starting.");
+          partyTeamNameInput.focus();
+          return;
+        }
+        session.teamName = teamName;
+        partyTeamNameInput.value = teamName;
+        localStorage.setItem(TEAM_NAME_KEY, teamName);
+        broadcastPartyRoster();
         session.game = createPartyGame();
         session.resultSubmitted = false;
         session.pendingDirection = null;
+        session.directionQueues = Object.create(null);
         session.lastStep = 0;
         sendPartyEvent("party_start", { hostId: session.hostId, game: session.game });
         renderPartyGame();
@@ -2049,6 +2130,7 @@
         if (!session || !session.game) return;
         const game = session.game;
         const me = game.players.find((player) => player.id === session.playerId);
+        if (me && !me.alive) session.pendingDirection = null;
         if (session.pendingDirection && me && me.direction === session.pendingDirection) {
           session.pendingDirection = null;
         }
@@ -2370,12 +2452,23 @@
         previousFrameTimestamp = timestamp;
         animationFrame = requestAnimationFrame(loop);
         if (partySession && partySession.isLeader && partySession.game && partySession.game.phase === "playing") {
-          const stepInterval = partyStepInterval(partySession.game);
-          if (!partySession.lastStep) partySession.lastStep = timestamp;
-          if (timestamp - partySession.lastStep >= stepInterval) {
+          const session = partySession;
+          if (!session.lastStep) session.lastStep = timestamp;
+          let steps = 0;
+          while (
+            session.game && session.game.phase === "playing" &&
+            timestamp - session.lastStep >= partyStepInterval(session.game) &&
+            steps < PARTY_MAX_CATCH_UP_TICKS
+          ) {
+            const stepInterval = partyStepInterval(session.game);
             partyStep();
-            partySession.lastStep = timestamp;
+            session.lastStep += stepInterval;
+            steps += 1;
           }
+          if (
+            steps === PARTY_MAX_CATCH_UP_TICKS && session.game &&
+            timestamp - session.lastStep >= partyStepInterval(session.game)
+          ) session.lastStep = timestamp;
         } else if (!partySession && state === "playing") {
           if (activeMode === "timed") {
             timeRemaining = Math.max(0, timeRemaining - frameDelta);
@@ -2555,6 +2648,13 @@
       });
       createPartyButton.addEventListener("click", createParty);
       joinPartyButton.addEventListener("click", joinParty);
+      partyTeamNameInput.addEventListener("input", () => {
+        if (!partySession || !partySession.isLeader) return;
+        partySession.teamName = validTeamName(partyTeamNameInput.value) || "";
+      });
+      partyTeamNameInput.addEventListener("change", () => {
+        if (partySession && partySession.isLeader) broadcastPartyRoster();
+      });
       partyJoinCodeInput.addEventListener("keydown", (event) => {
         if (event.key === "Enter") joinParty();
       });
