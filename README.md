@@ -16,6 +16,12 @@ Each mode has its own global leaderboard, showing each nickname's personal best 
 
 Badges are based on score and appear on the game-over screen and beside leaderboard entries: under 50 is **Bot**, 50–99 **Bronze**, 100–199 **Silver**, 200–299 **Gold**, 300–499 **Immortal**, and 500 or more **God**.
 
+## Endless parties
+
+Use the **Endless party** panel to create a room and share its 8-character code, or join a room with a code. Rooms support up to four players; the leader starts the match once at least two players are ready. Each player steers their own neon snake with the arrow keys, WASD, or touch controls. A collision eliminates that snake while the others continue, and the last living snake wins. Pause affects only your own snake: it stays visible as an obstacle, and fruit cannot spawn on its cells. A rotating bonus fruit appears after every five basic fruit pickups and awards extra points.
+
+Party play uses Supabase Realtime over a native browser WebSocket, so it adds no client dependency or database migration. It requires the Supabase project already configured for the leaderboard. Bonus fruits rotate through citrus (30 points), berry (50), and dragonfruit (100). Rooms are public to anyone with the code, and party scores are for that match only; the shared leaderboard remains for solo runs. The leader's browser coordinates the match, so parties are intended for casual play, not cheat-proof competition.
+
 ## Global leaderboard
 
 The global leaderboard is backed by the `neon-snake-leaderboard` Supabase project. Its schema and row-level security policies are in [`supabase/schema.sql`](supabase/schema.sql). The app uses Supabase's REST API with a public publishable key and needs no client library or build step.
