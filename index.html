@@ -702,6 +702,8 @@
       let animationFrame = 0;
       let state = "ready";
       let swipeStart = null;
+      let scoreSubmitting = false;
+      let scoreSubmitted = false;
 
       bestEl.textContent = String(best).padStart(3, "0");
       nicknameInput.value = localStorage.getItem("neon-snake-nickname") || "";
@@ -790,6 +792,8 @@
         direction = { x: 1, y: 0 };
         nextDirection = { x: 1, y: 0 };
         score = 0;
+        scoreSubmitting = false;
+        scoreSubmitted = false;
         interval = initialInterval;
         food = randomFood();
         scoreEl.textContent = "000";
@@ -987,6 +991,8 @@
 
       async function submitScore(event) {
         event.preventDefault();
+        if (scoreSubmitting || scoreSubmitted) return;
+
         const nickname = nicknameInput.value.normalize("NFKC").trim();
         const nicknameLength = Array.from(nickname).length;
         if (
@@ -1002,6 +1008,7 @@
         }
 
         nicknameInput.value = nickname;
+        scoreSubmitting = true;
         submitScoreButton.disabled = true;
         scoreSubmitStatus.textContent = "Submitting your score…";
 
@@ -1022,22 +1029,29 @@
             throw new Error("Supabase did not confirm the submitted score.");
           }
 
+          scoreSubmitted = true;
           const scores = await loadLeaderboard();
+          let confirmation;
           if (leaderboardMessage.textContent.startsWith("Couldn't load")) {
-            scoreSubmitStatus.textContent = "Score submitted, but updated rankings couldn't be loaded.";
+            confirmation = "Score submitted, but updated rankings couldn't be loaded.";
           } else {
             const position = scores.findIndex((entry) => entry.id === created[0].id);
             const rank = position < 0
               ? null
               : scores.filter((entry) => entry.score > created[0].score).length + 1;
-            scoreSubmitStatus.textContent = rank
+            confirmation = rank
               ? `Score submitted! You're ranked #${rank}.`
               : "Score submitted! It is outside the top 10.";
           }
+          scoreSubmitStatus.textContent = confirmation;
+          scoreForm.hidden = true;
+          overlayCopy.textContent = `You scored ${score}. ${confirmation}`;
+          announcer.textContent = confirmation;
         } catch (error) {
           scoreSubmitStatus.textContent = `Couldn't submit your score: ${error.message}`;
         } finally {
-          submitScoreButton.disabled = false;
+          scoreSubmitting = false;
+          submitScoreButton.disabled = scoreSubmitted;
         }
       }
 
