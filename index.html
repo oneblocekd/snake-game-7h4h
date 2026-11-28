@@ -689,6 +689,33 @@
       font-weight: 700;
     }
 
+    .leaderboard-scores {
+      display: grid;
+      justify-items: end;
+      gap: 2px;
+      white-space: nowrap;
+    }
+
+    .leaderboard-current-score,
+    .leaderboard-all-time-score {
+      display: flex;
+      align-items: baseline;
+      gap: 4px;
+    }
+
+    .leaderboard-current-score-label,
+    .leaderboard-all-time-score {
+      color: var(--muted);
+      font-size: 9px;
+      font-weight: 500;
+    }
+
+    .leaderboard-all-time-value {
+      color: var(--text);
+      font-size: 11px;
+      font-weight: 650;
+    }
+
     .rank-badge {
       display: inline-flex;
       min-height: 22px;
@@ -993,7 +1020,7 @@
         </summary>
         <div class="leaderboard-content">
           <div class="leaderboard-actions">
-            <p id="leaderboard-mode-description">Top 10 personal bests in Endless mode</p>
+            <p id="leaderboard-mode-description">Top 10 Endless scores for this month · all-time best shown</p>
             <button class="icon-button" id="refresh-leaderboard" type="button" aria-label="Refresh leaderboard" title="Refresh leaderboard">↻</button>
           </div>
           <div class="leaderboard-mode-tabs" role="group" aria-label="Leaderboard category">
@@ -1157,10 +1184,16 @@
         leaderboardModeButtons.forEach((button) => {
           button.setAttribute("aria-pressed", String(button.dataset.leaderboardMode === leaderboardMode));
         });
+        const month = new Intl.DateTimeFormat(undefined, {
+          month: "long",
+          year: "numeric",
+          timeZone: "UTC"
+        }).format(new Date());
         leaderboardModeDescription.textContent = leaderboardMode === "multiplayer"
-          ? "Top 10 multiplayer team scores"
-          : `Top 10 personal bests in ${modeLabels[leaderboardMode]} mode`;
+          ? `Top 10 team scores for ${month} · all-time best shown`
+          : `Top 10 ${modeLabels[leaderboardMode]} scores for ${month} · all-time best shown`;
       }
+      updateLeaderboardModeDisplay();
       nicknameInput.value = localStorage.getItem("neon-snake-nickname") || "";
       partyTeamNameInput.value = localStorage.getItem(TEAM_NAME_KEY) || "";
 
@@ -1199,11 +1232,13 @@
         leaderboardMessage.textContent = "Loading scores…";
         try {
           const url = new URL(
-            multiplayer ? "/rest/v1/snake_party_leaderboard" : "/rest/v1/snake_leaderboard",
+            multiplayer
+              ? "/rest/v1/snake_party_monthly_leaderboard"
+              : "/rest/v1/snake_monthly_leaderboard",
             SUPABASE_URL
           );
           const query = {
-            select: multiplayer ? "id,nickname,score,created_at" : "id,nickname,score,created_at,mode",
+            select: "id,nickname,score,all_time_score,created_at",
             order: "score.desc,created_at.asc",
             limit: "10"
           };
@@ -1212,8 +1247,8 @@
           const response = await fetch(url, { headers: supabaseHeaders() });
           if (!response.ok) {
             const details = await response.text();
-            if (multiplayer && details.includes("PGRST205")) {
-              throw new Error("Run supabase/multiplayer-leaderboard.sql in the Supabase SQL Editor to enable this leaderboard.");
+            if (details.includes("PGRST205")) {
+              throw new Error("Run supabase/monthly-leaderboards.sql in the Supabase SQL Editor to enable monthly rankings.");
             }
             throw new Error(details || `Request failed (${response.status})`);
           }
@@ -1242,14 +1277,32 @@
             badgeElement.className = `rank-badge rank-badge-${badge.level}`;
             badgeElement.textContent = badge.name;
             badgeElement.setAttribute("aria-label", `${badge.name} badge`);
-            const points = document.createElement("span");
-            points.className = "leaderboard-score";
-            points.textContent = Number(entry.score).toLocaleString();
-            row.append(rankText, badgeElement, player, points);
+            const scores = document.createElement("span");
+            scores.className = "leaderboard-scores";
+            const monthlyScore = document.createElement("span");
+            monthlyScore.className = "leaderboard-current-score";
+            const monthlyValue = document.createElement("span");
+            monthlyValue.className = "leaderboard-score";
+            monthlyValue.textContent = Number(entry.score).toLocaleString();
+            const monthlyLabel = document.createElement("span");
+            monthlyLabel.className = "leaderboard-current-score-label";
+            monthlyLabel.textContent = "this month";
+            monthlyScore.append(monthlyValue, monthlyLabel);
+            const allTimeRow = document.createElement("span");
+            allTimeRow.className = "leaderboard-all-time-score";
+            allTimeRow.append(document.createTextNode("all-time "));
+            const allTimeValue = document.createElement("span");
+            allTimeValue.className = "leaderboard-all-time-value";
+            allTimeValue.textContent = Number(entry.all_time_score).toLocaleString();
+            allTimeRow.append(allTimeValue);
+            scores.append(monthlyScore, allTimeRow);
+            row.append(rankText, badgeElement, player, scores);
             leaderboardList.append(row);
           });
 
-          leaderboardMessage.textContent = scores.length ? "" : "No scores yet. Be the first to make the leaderboard!";
+          leaderboardMessage.textContent = scores.length
+            ? ""
+            : "No scores this month yet. Be the first to make the leaderboard!";
           return scores;
         } catch (error) {
           if (requestId !== leaderboardRequestId) return [];
@@ -2720,6 +2773,14 @@
           if (leaderboardDetails.open) void loadLeaderboard();
         });
       });
+      let leaderboardMonthKey = new Date().toISOString().slice(0, 7);
+      window.setInterval(() => {
+        const currentMonthKey = new Date().toISOString().slice(0, 7);
+        if (currentMonthKey === leaderboardMonthKey) return;
+        leaderboardMonthKey = currentMonthKey;
+        updateLeaderboardModeDisplay();
+        if (leaderboardDetails.open) void loadLeaderboard();
+      }, 60_000);
       refreshLeaderboardButton.addEventListener("click", (event) => {
         event.stopPropagation();
         void loadLeaderboard();
