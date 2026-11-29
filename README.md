@@ -2,6 +2,14 @@
 
 A no-build, no-dependency canvas snake game hosted on GitHub Pages.
 
+## Android app
+
+An Android Studio project is available in [`android/`](android/). It packages
+the live GitHub Pages game in a mobile app, so website updates continue to
+appear at the same link without rebuilding the app. Follow
+[`android/README.md`](android/README.md) to build, test, and prepare a signed
+Android App Bundle for Google Play.
+
 ## Game modes
 
 Choose a mode before starting a run:

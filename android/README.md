@@ -22,8 +22,9 @@ Console listing.
 ## Before release
 
 - Create a Google Play developer account and app listing.
-- Add a real support email, privacy policy URL, screenshots, and a 512 × 512
-  store icon in Play Console.
+- Add a real support email, screenshots, and a 512 × 512 store icon in Play
+  Console. The draft policy is `privacy.html`; publish it with the GitHub Pages
+  site before using its URL in the store listing.
 - Complete the Data safety, content rating, target audience, and app access
   declarations accurately. The game sends chosen nicknames/team names and
   scores to its Supabase leaderboard and uses Supabase Realtime for party play.
@@ -35,3 +36,24 @@ Console listing.
 The app targets API 36, the current Google Play target requirement for standard
 phone and tablet apps as of August 2026. Google Play review and account
 requirements still apply; building the bundle does not guarantee approval.
+
+## Store listing draft
+
+**Short description:** Play neon Snake solo or with friends in live multiplayer parties.
+
+**Full description:**
+
+> Guide a glowing snake, collect fruit, and beat your best in The Snakes of JEE.
+>
+> Pick your challenge:
+> - Endless: survive and grow your score.
+> - Timed: score as much as you can before time runs out.
+> - Obstacles: steer around blocks and stay alive.
+>
+> Compare scores on separate monthly leaderboards for each mode, with all-time
+> bests kept alongside the current month. Or create an Endless party, invite
+> friends with a room code, and play together: each player has three lives,
+> can pause their own snake, and can earn bonus fruit points.
+>
+> No account is required. Internet access is needed for global leaderboards
+> and multiplayer.
