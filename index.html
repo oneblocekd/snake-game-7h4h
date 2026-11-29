@@ -188,6 +188,7 @@
     }
 
     .mode-picker select:disabled { cursor: not-allowed; opacity: .7; }
+    .level-picker[hidden] { display: none; }
 
     .mode-description {
       margin: 0;
@@ -657,7 +658,7 @@
 
     .leaderboard-row {
       display: grid;
-      grid-template-columns: 40px auto minmax(0, 1fr) auto;
+      grid-template-columns: 44px minmax(0, 1fr) auto auto;
       align-items: center;
       gap: 10px;
       min-height: 42px;
@@ -741,6 +742,14 @@
     .rank-badge-god { border-color: #9665cb; background: rgb(161 104 223 / 15%); color: #d4a9ff; }
 
     .earned-badge { margin: 0 auto 12px; }
+    .rank-badge-platinum { border-color: #4aa8c9; background: rgb(111 208 240 / 13%); color: #8fe0fa; }
+    .rank-badge-diamond { border-color: #6f85e8; background: rgb(141 162 255 / 14%); color: #aebdff; }
+    .leaderboard-badge-group { display: grid; justify-items: start; gap: 3px; min-width: 0; }
+    .leaderboard-jee-rank { color: var(--muted); font-size: 10px; white-space: nowrap; }
+    @media (prefers-color-scheme: light) {
+      .rank-badge-platinum { border-color: #2b8fb5; background: #e3f5fb; color: #0f5a75; }
+      .rank-badge-diamond { border-color: #5a72d6; background: #eaedfd; color: #2c3f94; }
+    }
 
     .leaderboard-message {
       margin: 14px 0 0;
@@ -871,7 +880,7 @@
       .scorebar.has-timer .stat-label { font-size: 9px; letter-spacing: .05em; }
       .hint { font-size: 11px; }
       .leaderboard { padding: 14px; }
-      .leaderboard-row { grid-template-columns: 32px auto minmax(0, 1fr) auto; gap: 7px; padding: 0 8px; }
+      .leaderboard-row { grid-template-columns: 34px minmax(0, 1fr) auto auto; gap: 7px; padding: 0 8px; }
       .rank-badge { padding: 3px 6px; font-size: 9px; }
     }
 
@@ -910,6 +919,7 @@
     .toolbar-actions { display: flex; align-items: center; gap: 8px; }
     #mute-button { min-width: 40px; font-size: 15px; }
     #feedback-button { gap: 6px; }
+    #share-button { margin: 8px 0 0 6px; min-height: 44px; border-color: rgb(106 255 197 / 35%); color: var(--mint); }
     .feedback-dialog {
       width: min(92vw, 420px);
       padding: 0;
@@ -973,6 +983,16 @@
           <p class="mode-description" id="mode-description" aria-live="polite">Survive as long as you can. The run ends if you hit a wall or yourself.</p>
         </div>
 
+        <div class="mode-picker level-picker" id="level-picker">
+          <label for="game-level">Level</label>
+          <select id="game-level" aria-describedby="level-description">
+            <option value="easy">JEE Main · Easy</option>
+            <option value="medium">JEE Advanced · Medium</option>
+            <option value="hard">Advanced Booster · Hard</option>
+          </select>
+          <p class="mode-description" id="level-description" aria-live="polite"></p>
+        </div>
+
         <section class="scorebar" id="scorebar" aria-label="Game stats">
           <div class="stat"><span class="stat-label">Score</span><span class="stat-value" id="score">000</span></div>
           <div class="stat"><span class="stat-label">Best</span><span class="stat-value" id="best">000</span></div>
@@ -1000,6 +1020,7 @@
                 </form>
                 <p class="score-form-note" id="score-setup-message" hidden></p>
                 <button class="primary-button" id="start-button" type="button">Start game</button>
+                <button class="icon-button" id="share-button" type="button" hidden>📤 Share score</button>
               </div>
             </div>
           </div>
@@ -1178,9 +1199,9 @@
         right: { x: 1, y: 0 }
       };
 
-      const columns = 30;
-      const cell = canvas.width / columns;
-      const rows = canvas.height / cell;
+      let columns = 30;
+      let cell = canvas.width / columns;
+      let rows = canvas.height / cell;
       const initialInterval = 150;
       const minInterval = 68;
       const timedDuration = 60_000;
@@ -1229,13 +1250,26 @@
         return `${minutes}:${seconds}`;
       }
 
+      const JEE_TITLES = {
+        bot: "Class 11 Aspirant",
+        bronze: "Backlog Warrior",
+        silver: "JEE Mains Qualified",
+        gold: "Advanced Qualified",
+        diamond: "AIR under 1000",
+        platinum: "AIR under 100",
+        immortal: "AIR under 10",
+        god: "Topper Tier"
+      };
+
       function getScoreBadge(value) {
         const scoreValue = Number(value);
-        if (scoreValue >= 500) return { name: "God", level: "god" };
-        if (scoreValue >= 300) return { name: "Immortal", level: "immortal" };
-        if (scoreValue >= 200) return { name: "Gold", level: "gold" };
-        if (scoreValue >= 100) return { name: "Silver", level: "silver" };
-        if (scoreValue >= 50) return { name: "Bronze", level: "bronze" };
+        if (scoreValue >= 900) return { name: "God", level: "god" };
+        if (scoreValue >= 800) return { name: "Immortal", level: "immortal" };
+        if (scoreValue >= 700) return { name: "Platinum", level: "platinum" };
+        if (scoreValue >= 600) return { name: "Diamond", level: "diamond" };
+        if (scoreValue >= 400) return { name: "Gold", level: "gold" };
+        if (scoreValue >= 200) return { name: "Silver", level: "silver" };
+        if (scoreValue >= 100) return { name: "Bronze", level: "bronze" };
         return { name: "Bot", level: "bot" };
       }
 
@@ -1248,6 +1282,7 @@
         scorebar.classList.toggle("has-timer", timed);
         timeRemainingEl.textContent = formatTime(timedDuration);
         modeDescription.textContent = modeDescriptions[selectedMode];
+        updateLevelDisplay();
       }
 
       function updateLeaderboardModeDisplay() {
@@ -1366,7 +1401,13 @@
             allTimeValue.textContent = Number(entry.all_time_score).toLocaleString();
             allTimeRow.append(allTimeValue);
             scores.append(monthlyScore, allTimeRow);
-            row.append(rankText, badgeElement, player, scores);
+            const badgeGroup = document.createElement("span");
+            badgeGroup.className = "leaderboard-badge-group";
+            const jeeRank = document.createElement("span");
+            jeeRank.className = "leaderboard-jee-rank";
+            jeeRank.textContent = badge.level === "god" ? `AIR ${rank}` : JEE_TITLES[badge.level];
+            badgeGroup.append(badgeElement, jeeRank);
+            row.append(rankText, player, badgeGroup, scores);
             leaderboardList.append(row);
           });
 
@@ -1712,6 +1753,7 @@
         pauseButton.hidden = true;
         statusEl.textContent = "Party lobby";
         showPartyRoom(session, isLeader ? "Connecting to the multiplayer lobby…" : "Connecting to the party…");
+        hideShare();
 
         try {
           const url = new URL("/realtime/v1/websocket", SUPABASE_URL);
@@ -2416,9 +2458,9 @@
       }
 
       function scoreEaten() {
-        fx.combo = gameClock - fx.lastEatAt <= COMBO_WINDOW ? Math.min(5, fx.combo + 1) : 1;
+        fx.combo = gameClock - fx.lastEatAt <= level().comboWindow ? Math.min(level().comboMax, fx.combo + 1) : 1;
         fx.lastEatAt = gameClock;
-        const gained = 10 * fx.combo * (gameClock < fx.x2Until ? 2 : 1);
+        const gained = 10 * fx.combo * (gameClock < fx.x2Until ? 2 : 1) * level().mult;
         burst(food.x, food.y, "#ff5f91", 12 + fx.combo * 2);
         popup(food.x, food.y, fx.combo > 1 ? `+${gained} ×${fx.combo}` : `+${gained}`, fx.combo > 1 ? "#6affc5" : "#ffe5ed");
         tone(420 + fx.combo * 60, .09, "triangle", .06);
@@ -2427,11 +2469,12 @@
       }
 
       function maybeSpawnPower() {
-        if (power || !food || Math.random() > .3) return;
+        if (power || !food || Math.random() > level().powerChance) return;
         const free = [];
         for (let x = 0; x < columns; x += 1) {
           for (let y = 0; y < rows; y += 1) {
             if (food.x === x && food.y === y) continue;
+            if (tooCloseToEdge(x, y)) continue;
             if (snake.some((s) => s.x === x && s.y === y)) continue;
             if (obstacles.some((o) => o.x === x && o.y === y)) continue;
             free.push({ x, y });
@@ -2439,15 +2482,15 @@
         }
         if (!free.length) return;
         const spot = free[Math.floor(Math.random() * free.length)];
-        const types = Object.keys(POWER_TYPES);
+        const types = level().powers;
         power = { ...spot, type: types[Math.floor(Math.random() * types.length)], expiresAt: gameClock + 9000 };
       }
 
       function collectPower(head) {
         if (!power || head.x !== power.x || head.y !== power.y) return;
         const info = POWER_TYPES[power.type];
-        if (power.type === "ghost") fx.ghostUntil = gameClock + info.duration;
-        else if (power.type === "x2") fx.x2Until = gameClock + info.duration;
+        if (power.type === "ghost") fx.ghostUntil = gameClock + info.duration * level().powerTime;
+        else if (power.type === "x2") fx.x2Until = gameClock + info.duration * level().powerTime;
         else fx.shield = true;
         burst(power.x, power.y, info.color, 22);
         popup(power.x, power.y, info.label, info.color);
@@ -2570,7 +2613,7 @@
       function drawHud() {
         if (partySession || (state !== "playing" && state !== "paused")) return;
         const chips = [];
-        if (fx.combo > 1 && gameClock - fx.lastEatAt <= COMBO_WINDOW) chips.push({ t: `🔥 Combo ×${fx.combo}`, c: "#6affc5" });
+        if (fx.combo > 1 && gameClock - fx.lastEatAt <= level().comboWindow) chips.push({ t: `🔥 Combo ×${fx.combo}`, c: "#6affc5" });
         if (ghostActive()) chips.push({ t: `👻 ${((fx.ghostUntil - gameClock) / 1000).toFixed(1)}s`, c: "#b78cff" });
         if (gameClock < fx.x2Until) chips.push({ t: `✨ 2× ${((fx.x2Until - gameClock) / 1000).toFixed(1)}s`, c: "#ffd166" });
         if (fx.shield) chips.push({ t: "🛡️ Shield", c: "#6ad7ff" });
@@ -2690,9 +2733,227 @@
           feedbackSend.disabled = sent;
         }
       });
+      /* ===== Share card ===== */
+      const shareButton = document.querySelector("#share-button");
+      const SHARE_URL = "https://oneblocekd.github.io/snake-game-7h4h/";
+      const SHARE_LABEL = "📤 Share score";
+      const SHARE_COLORS = { bot: "#b4c0c7", bronze: "#e7a579", silver: "#d3e0e5", gold: "#ffda7c", diamond: "#aebdff", platinum: "#8fe0fa", immortal: "#79eee0", god: "#d4a9ff" };
+      const SHARE_TITLES = {
+        bot: "Still in Class 11 📚",
+        bronze: "Backlog Warrior 🥉",
+        silver: "JEE Mains Qualified 🥈",
+        gold: "Advanced Cleared 🔥",
+        immortal: "IIT Bombay CSE 💻",
+        god: "AIR 1 🐐"
+      };
+      let shareBusy = false;
+
+      function hideShare() {
+        shareButton.hidden = true;
+      }
+
+      function showShare() {
+        shareButton.textContent = SHARE_LABEL;
+        shareButton.disabled = false;
+        shareButton.hidden = partySession !== null || score <= 0;
+      }
+
+      function buildShareCard() {
+        const W = 1080;
+        const H = 1920;
+        const card = document.createElement("canvas");
+        card.width = W;
+        card.height = H;
+        const g = card.getContext("2d");
+        const badge = getScoreBadge(score);
+        const color = SHARE_COLORS[badge.level];
+        const font = 'Inter, system-ui, "Segoe UI", sans-serif';
+
+        const bg = g.createLinearGradient(0, 0, 0, H);
+        bg.addColorStop(0, "#080d12");
+        bg.addColorStop(1, "#0c2a27");
+        g.fillStyle = bg;
+        g.fillRect(0, 0, W, H);
+        const glow = g.createRadialGradient(W / 2, 640, 40, W / 2, 640, 720);
+        glow.addColorStop(0, "rgba(106, 255, 197, .22)");
+        glow.addColorStop(1, "rgba(106, 255, 197, 0)");
+        g.fillStyle = glow;
+        g.fillRect(0, 0, W, H);
+        g.strokeStyle = "rgba(132, 170, 179, .06)";
+        g.lineWidth = 2;
+        for (let x = 0; x <= W; x += 60) {
+          g.beginPath();
+          g.moveTo(x, 0);
+          g.lineTo(x, H);
+          g.stroke();
+        }
+        for (let y = 0; y <= H; y += 60) {
+          g.beginPath();
+          g.moveTo(0, y);
+          g.lineTo(W, y);
+          g.stroke();
+        }
+
+        g.textAlign = "center";
+        g.textBaseline = "alphabetic";
+        g.fillStyle = "#6affc5";
+        g.font = `700 42px ${font}`;
+        g.fillText("THE SNAKES OF JEE", W / 2, 150);
+        g.fillStyle = "#82929d";
+        g.font = `600 32px ${font}`;
+        g.fillText(`${modeLabels[activeMode].toUpperCase()}${activeMode === "endless" ? " · " + LEVELS[activeLevel].name.toUpperCase() : ""} MODE`, W / 2, 205);
+
+        g.font = `700 46px ${font}`;
+        g.fillText("I SCORED", W / 2, 380);
+        g.save();
+        g.shadowColor = "#6affc5";
+        g.shadowBlur = 70;
+        g.fillStyle = "#eef7f7";
+        g.font = `800 300px ${font}`;
+        g.fillText(String(score), W / 2, 640);
+        g.restore();
+
+        const badgeText = badge.name.toUpperCase();
+        g.font = `800 40px ${font}`;
+        const badgeWidth = g.measureText(badgeText).width + 80;
+        g.fillStyle = "rgba(8, 13, 18, .6)";
+        g.strokeStyle = color;
+        g.lineWidth = 3;
+        g.beginPath();
+        g.roundRect((W - badgeWidth) / 2, 700, badgeWidth, 76, 38);
+        g.fill();
+        g.stroke();
+        g.fillStyle = color;
+        g.fillText(badgeText, W / 2, 752);
+
+        g.fillStyle = "#eef7f7";
+        g.font = `700 54px ${font}`;
+        g.fillText(JEE_TITLES[badge.level], W / 2, 860);
+        g.fillStyle = "#82929d";
+        g.font = `600 32px ${font}`;
+        g.fillText(`Personal best: ${best}`, W / 2, 915);
+
+        const aspect = canvas.width / canvas.height;
+        let boardH = Math.min(920 / aspect, 760);
+        let boardW = boardH * aspect;
+        const boardX = (W - boardW) / 2;
+        const boardY = 960;
+        g.save();
+        g.beginPath();
+        g.roundRect(boardX, boardY, boardW, boardH, 28);
+        g.clip();
+        g.drawImage(canvas, boardX, boardY, boardW, boardH);
+        g.restore();
+        g.strokeStyle = "rgba(106, 255, 197, .35)";
+        g.lineWidth = 3;
+        g.beginPath();
+        g.roundRect(boardX, boardY, boardW, boardH, 28);
+        g.stroke();
+
+        g.fillStyle = "#eef7f7";
+        g.font = `800 56px ${font}`;
+        g.fillText("Can you beat me? 🐍", W / 2, 1775);
+        g.fillStyle = "#6affc5";
+        g.font = `600 34px ${font}`;
+        g.fillText(SHARE_URL.replace("https://", ""), W / 2, 1840);
+        return card;
+      }
+
+      async function shareScore() {
+        if (shareBusy) return;
+        shareBusy = true;
+        shareButton.disabled = true;
+        try {
+          const card = buildShareCard();
+          const blob = await new Promise((resolve) => card.toBlob(resolve, "image/png"));
+          if (!blob) throw new Error("Couldn't create the image.");
+          const file = new File([blob], `snakes-of-jee-${score}.png`, { type: "image/png" });
+          const caption = `I scored ${score} in The Snakes of JEE 🐍 (${getScoreBadge(score).name} rank). Can you beat me? ${SHARE_URL}`;
+          if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            await navigator.share({ files: [file], title: "The Snakes of JEE", text: caption });
+          } else {
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(blob);
+            link.download = file.name;
+            document.body.append(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(link.href), 4000);
+            let copied = false;
+            try {
+              await navigator.clipboard.writeText(caption);
+              copied = true;
+            } catch { /* clipboard unavailable */ }
+            shareButton.textContent = copied ? "✅ Saved, caption copied" : "✅ Image saved";
+            announcer.textContent = "Score card saved.";
+          }
+        } catch (error) {
+          if (error && error.name !== "AbortError") shareButton.textContent = "Couldn't share. Try again";
+        } finally {
+          shareBusy = false;
+          shareButton.disabled = false;
+        }
+      }
+      shareButton.addEventListener("click", shareScore);
+      shareButton.addEventListener("keydown", (event) => event.stopPropagation());
+      /* ===== end Share card ===== */
+
       /* ===== end Feedback ===== */
 
       /* ===== end Juice + power-ups ===== */
+
+      /* ===== Levels + beginner-friendly spawns ===== */
+      const NEWBIE_MS = 15000;
+      const SAFE_MARGIN = 2;
+      const LEVELS = {
+        easy: { name: "JEE Main", start: 170, min: 90, step: 5, mult: 1, cols: 24, powerChance: .35, powerTime: 1.2, comboWindow: 5000, comboMax: 5, powers: ["ghost", "shield", "x2"], note: "Smaller board, relaxed pace, generous power-ups. Points ×1." },
+        medium: { name: "JEE Advanced", start: 150, min: 68, step: 7, mult: 1.5, cols: 30, powerChance: .3, powerTime: 1, comboWindow: 4000, comboMax: 5, powers: ["ghost", "shield", "x2"], note: "Full board and the classic pace. Points ×1.5." },
+        hard: { name: "Advanced Booster", start: 120, min: 52, step: 9, mult: 2, cols: 30, powerChance: .12, powerTime: .7, comboWindow: 2200, comboMax: 4, powers: ["shield", "x2"], note: "Fast, rare power-ups (no Ghost), tight combo timing. Points ×2." }
+      };
+      const levelPicker = document.querySelector("#level-picker");
+      const levelSelect = document.querySelector("#game-level");
+      const levelDescription = document.querySelector("#level-description");
+      let activeLevel = localStorage.getItem("neon-snake-level");
+      if (!LEVELS[activeLevel]) activeLevel = "easy";
+      levelSelect.value = activeLevel;
+
+      function applyBoardSize() {
+        const lv = partySession === null && modeSelect.value === "endless" ? LEVELS[levelSelect.value] : null;
+        columns = lv ? lv.cols : 30;
+        cell = canvas.width / columns;
+        rows = canvas.height / cell;
+      }
+
+      function level() {
+        return activeMode === "endless" ? LEVELS[activeLevel] : LEVELS.medium;
+      }
+
+      function tooCloseToEdge(x, y) {
+        return gameClock < NEWBIE_MS && (
+          x < SAFE_MARGIN || x >= columns - SAFE_MARGIN ||
+          y < SAFE_MARGIN || y >= rows - SAFE_MARGIN
+        );
+      }
+
+      function updateLevelDisplay() {
+        levelPicker.hidden = modeSelect.value !== "endless" || partySession !== null;
+        levelDescription.textContent = LEVELS[levelSelect.value].note;
+      }
+
+      levelSelect.addEventListener("change", () => {
+        if (state === "playing" || state === "paused") {
+          levelSelect.value = activeLevel;
+          return;
+        }
+        activeLevel = levelSelect.value;
+        localStorage.setItem("neon-snake-level", activeLevel);
+        updateLevelDisplay();
+        if (state === "ready") {
+          resetGame();
+          draw();
+        }
+      });
+      /* ===== end Levels ===== */
 
       function randomFood() {
         const available = [];
@@ -2700,7 +2961,7 @@
           for (let y = 0; y < rows; y += 1) {
             const occupiedBySnake = snake.some((segment) => segment.x === x && segment.y === y);
             const occupiedByObstacle = obstacles.some((obstacle) => obstacle.x === x && obstacle.y === y);
-            if (!occupiedBySnake && !occupiedByObstacle) available.push({ x, y });
+            if (!occupiedBySnake && !occupiedByObstacle && !tooCloseToEdge(x, y)) available.push({ x, y });
           }
         }
         return available.length
@@ -2728,6 +2989,7 @@
       }
 
       function resetGame() {
+        applyBoardSize();
         const startY = Math.floor(rows / 2);
         snake = [
           { x: 14, y: startY },
@@ -2741,7 +3003,8 @@
         score = 0;
         scoreSubmitting = false;
         scoreSubmitted = false;
-        interval = initialInterval;
+        activeLevel = levelSelect.value;
+        interval = (modeSelect.value === "endless" ? LEVELS[activeLevel] : LEVELS.medium).start;
         activeMode = modeSelect.value;
         best = bestScores[activeMode];
         bestEl.textContent = String(best).padStart(3, "0");
@@ -2751,7 +3014,7 @@
         resetFx();
         food = randomFood();
         scoreEl.textContent = "000";
-        speedEl.textContent = "1×";
+        speedEl.textContent = `${(initialInterval / interval).toFixed(1)}×`;
         timeRemainingEl.textContent = formatTime(timeRemaining);
         lastStep = 0;
       }
@@ -2950,7 +3213,7 @@
         collectPower(head);
         if (eating) {
           score += scoreEaten();
-          interval = Math.max(minInterval, interval - 7);
+          interval = Math.max(level().min, interval - level().step);
           food = randomFood();
           scoreEl.textContent = String(score).padStart(3, "0");
           speedEl.textContent = `${(initialInterval / interval).toFixed(1)}×`;
@@ -3032,6 +3295,7 @@
         canvas.focus({ preventScroll: true });
         tone(520, .08, "triangle");
         tone(780, .1, "triangle", .06, 0, .08);
+        hideShare();
       }
 
       function endGame() {
@@ -3044,7 +3308,7 @@
         overlayTitle.textContent = "Game over";
         const badge = getScoreBadge(score);
         earnedBadge.className = `rank-badge rank-badge-${badge.level} earned-badge`;
-        earnedBadge.textContent = `${badge.name} badge earned`;
+        earnedBadge.textContent = `${badge.name} · ${JEE_TITLES[badge.level]}`;
         earnedBadge.hidden = false;
         overlayCopy.textContent = `You scored ${score}. ${score >= best && score > 0 ? "New best — beautifully done." : "One more run?"}`;
         scoreForm.hidden = score === 0 || !hasSupabaseConfig();
@@ -3054,6 +3318,7 @@
         startButton.textContent = "Play again";
         overlay.hidden = false;
         announcer.textContent = `Game over. Your score is ${score}.`;
+        showShare();
       }
 
       function pauseGame() {
