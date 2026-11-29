@@ -909,6 +909,43 @@
   
     .toolbar-actions { display: flex; align-items: center; gap: 8px; }
     #mute-button { min-width: 40px; font-size: 15px; }
+    #feedback-button { gap: 6px; }
+    .feedback-dialog {
+      width: min(92vw, 420px);
+      padding: 0;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: var(--panel-raised);
+      color: var(--text);
+      box-shadow: 0 24px 70px rgb(0 0 0 / 45%);
+    }
+    .feedback-dialog::backdrop { background: rgb(5 10 14 / 72%); backdrop-filter: blur(4px); }
+    .feedback-form { display: grid; gap: 10px; padding: 20px; }
+    .feedback-form h2 { margin: 0; font-size: 18px; letter-spacing: -.02em; }
+    .feedback-form p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.45; }
+    .feedback-form label { color: var(--text); font-size: 12px; font-weight: 600; }
+    .feedback-form select, .feedback-form textarea {
+      width: 100%;
+      padding: 9px 10px;
+      border: 1px solid #293b45;
+      border-radius: 8px;
+      background: #091117;
+      color: var(--text);
+      font: inherit;
+      font-size: 13px;
+    }
+    .feedback-form textarea { min-height: 110px; resize: vertical; }
+    .feedback-form select:focus-visible, .feedback-form textarea:focus-visible {
+      outline: 2px solid var(--mint);
+      outline-offset: 2px;
+    }
+    .feedback-actions { display: flex; gap: 8px; }
+    .feedback-actions .primary-button { flex: 1; }
+    #feedback-status { min-height: 16px; }
+    @media (prefers-color-scheme: light) {
+      .feedback-form select, .feedback-form textarea { border-color: #d2dfe0; background: #f6f9f9; }
+    }
+    @media (max-width: 520px) { #feedback-button span { display: none; } }
   </style>
 </head>
 <body>
@@ -970,7 +1007,7 @@
 
         <div class="toolbar">
           <div class="hint"><span class="desktop-hint">Move with <kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd><br>Press <kbd>Space</kbd> to pause</span><span class="touch-hint">Swipe to steer or use the pad<br>Tap pause to take a break</span></div>
-          <div class="toolbar-actions"><button class="icon-button" id="mute-button" type="button" aria-label="Mute sound" aria-pressed="false">🔊</button><button class="icon-button" id="pause-button" type="button" aria-label="Pause game" hidden>Ⅱ <span>Pause</span></button></div>
+          <div class="toolbar-actions"><button class="icon-button" id="feedback-button" type="button" aria-label="Send feedback">💬 <span>Feedback</span></button><button class="icon-button" id="mute-button" type="button" aria-label="Mute sound" aria-pressed="false">🔊</button><button class="icon-button" id="pause-button" type="button" aria-label="Pause game" hidden>Ⅱ <span>Pause</span></button></div>
         </div>
         <div class="dpad" aria-label="Touch controls">
           <button type="button" data-dir="up" aria-label="Move up">↑</button>
@@ -1038,7 +1075,37 @@
         </div>
       </details>
     </div>
-    <div class="sr-only" id="announcer" aria-live="polite"></div>
+    <dialog class="feedback-dialog" id="feedback-dialog" aria-labelledby="feedback-title">
+    <form class="feedback-form" id="feedback-form">
+      <h2 id="feedback-title">Help make this better</h2>
+      <p>Found a bug or have an idea? Tell us. It's anonymous, so please don't include personal info.</p>
+      <label for="feedback-category">What kind of feedback?</label>
+      <select id="feedback-category">
+        <option value="bug">🐛 Something's broken</option>
+        <option value="idea">💡 Idea or feature request</option>
+        <option value="praise">💚 What I liked</option>
+        <option value="other">💬 Something else</option>
+      </select>
+      <label for="feedback-rating">How's the game so far? (optional)</label>
+      <select id="feedback-rating">
+        <option value="">Skip</option>
+        <option value="5">😍 Love it</option>
+        <option value="4">🙂 Good</option>
+        <option value="3">😐 Okay</option>
+        <option value="2">🙁 Meh</option>
+        <option value="1">😡 Bad</option>
+      </select>
+      <label for="feedback-message">Your message</label>
+      <textarea id="feedback-message" maxlength="1000" required placeholder="What happened, or what would make it better?"></textarea>
+      <p>We also save your device type, game mode and score to help fix bugs.</p>
+      <p id="feedback-status" role="status" aria-live="polite"></p>
+      <div class="feedback-actions">
+        <button class="primary-button" id="feedback-send" type="submit">Send feedback</button>
+        <button class="icon-button" id="feedback-cancel" type="button">Cancel</button>
+      </div>
+    </form>
+  </dialog>
+  <div class="sr-only" id="announcer" aria-live="polite"></div>
   </main>
 
   <script>
@@ -2541,6 +2608,90 @@
         muteButton.blur();
       });
       updateMuteButton();
+      /* ===== Feedback ===== */
+      const feedbackDialog = document.querySelector("#feedback-dialog");
+      const feedbackButton = document.querySelector("#feedback-button");
+      const feedbackForm = document.querySelector("#feedback-form");
+      const feedbackCategory = document.querySelector("#feedback-category");
+      const feedbackRating = document.querySelector("#feedback-rating");
+      const feedbackMessage = document.querySelector("#feedback-message");
+      const feedbackStatus = document.querySelector("#feedback-status");
+      const feedbackSend = document.querySelector("#feedback-send");
+      const feedbackCancel = document.querySelector("#feedback-cancel");
+      let feedbackSending = false;
+
+      function feedbackDevice() {
+        const touch = navigator.maxTouchPoints > 0 ? "touch" : "no-touch";
+        return `${navigator.userAgent} | ${window.innerWidth}x${window.innerHeight} | ${touch}`.slice(0, 300);
+      }
+
+      feedbackButton.addEventListener("click", () => {
+        if (!partySession && state === "playing") pauseGame();
+        feedbackStatus.textContent = "";
+        feedbackSend.disabled = false;
+        if (typeof feedbackDialog.showModal === "function") feedbackDialog.showModal();
+        else feedbackDialog.setAttribute("open", "");
+        feedbackMessage.focus();
+      });
+      feedbackCancel.addEventListener("click", () => feedbackDialog.close());
+      feedbackDialog.addEventListener("click", (event) => {
+        if (event.target === feedbackDialog) feedbackDialog.close();
+      });
+      // Keep typing and Enter inside the dialog from steering or starting the game.
+      feedbackDialog.addEventListener("keydown", (event) => event.stopPropagation());
+
+      feedbackForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        if (feedbackSending) return;
+        const message = feedbackMessage.value.normalize("NFKC").trim();
+        if (Array.from(message).length < 3) {
+          feedbackStatus.textContent = "Please write at least a few words.";
+          return;
+        }
+        if (!hasSupabaseConfig()) {
+          feedbackStatus.textContent = "Feedback isn't set up yet.";
+          return;
+        }
+        feedbackSending = true;
+        feedbackSend.disabled = true;
+        feedbackStatus.textContent = "Sending…";
+        let sent = false;
+        try {
+          const response = await fetch(new URL("/rest/v1/rpc/submit_snake_feedback", SUPABASE_URL), {
+            method: "POST",
+            headers: supabaseHeaders({ "Content-Type": "application/json" }),
+            body: JSON.stringify({
+              p_category: feedbackCategory.value,
+              p_message: message,
+              p_rating: feedbackRating.value ? Number(feedbackRating.value) : null,
+              p_device: feedbackDevice(),
+              p_mode: partySession ? "multiplayer" : activeMode,
+              p_score: score,
+              p_owner_token: getPlayerToken()
+            })
+          });
+          const result = await response.json();
+          if (!response.ok) throw new Error(result.message || `Request failed (${response.status})`);
+          if (result.status === "ok") {
+            sent = true;
+            feedbackStatus.textContent = "Thanks! Your feedback was sent 💚";
+            feedbackMessage.value = "";
+            feedbackRating.value = "";
+            setTimeout(() => { if (feedbackDialog.open) feedbackDialog.close(); }, 1200);
+          } else if (result.status === "rate_limited") {
+            feedbackStatus.textContent = "You've sent a few already. Please try again in a while.";
+          } else {
+            feedbackStatus.textContent = "That message couldn't be sent. Check it and try again.";
+          }
+        } catch (error) {
+          feedbackStatus.textContent = `Couldn't send feedback: ${error.message}`;
+        } finally {
+          feedbackSending = false;
+          feedbackSend.disabled = sent;
+        }
+      });
+      /* ===== end Feedback ===== */
+
       /* ===== end Juice + power-ups ===== */
 
       function randomFood() {
