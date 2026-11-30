@@ -189,6 +189,82 @@
 
     .mode-picker select:disabled { cursor: not-allowed; opacity: .7; }
     .level-picker[hidden] { display: none; }
+    .rank-plate {
+      --tier-a: #6b7782;
+      --tier-b: #46525c;
+      --tier-ink: #ffffff;
+      margin: 0 0 14px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-left: 6px solid var(--tier-a);
+      background: var(--panel-raised);
+      text-align: left;
+      clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 16px 100%, 0 calc(100% - 16px));
+    }
+    .rank-plate[hidden] { display: none; }
+    .rank-plate-top {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      padding: 7px 12px;
+      background: linear-gradient(100deg, var(--tier-a), var(--tier-b));
+      color: var(--tier-ink);
+    }
+    .rank-plate-tier { font-size: 19px; font-style: italic; font-weight: 900; letter-spacing: .04em; text-transform: uppercase; }
+    .rank-plate-title { font-size: 10px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; opacity: .9; }
+    .rank-plate-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 10px 12px 4px; }
+    .rank-plate-label { display: block; color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+    .rank-plate-value { display: block; margin-top: 2px; color: var(--text); font-size: 26px; font-style: italic; font-weight: 900; line-height: 1.1; }
+    .overlay .rank-plate-note { margin: 0; padding: 2px 12px 10px; color: var(--muted); font-size: 11px; line-height: 1.4; }
+    .leaderboard-level-tabs { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 8px; }
+    .leaderboard-level-tabs[hidden], .leaderboard-you[hidden] { display: none; }
+    .leaderboard-you {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border: 1px solid rgb(106 255 197 / 35%);
+      border-radius: 12px;
+      background: rgb(106 255 197 / 7%);
+    }
+    .lb-you-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .lb-you-label { color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; }
+    .lb-you-rank { margin-top: 2px; color: var(--mint); font-size: 26px; font-weight: 800; line-height: 1.1; }
+    .lb-you-meta { margin-top: 6px; color: var(--muted); font-size: 12px; line-height: 1.45; }
+    .lb-tier { list-style: none; }
+    .lb-tier-head { display: flex; align-items: center; gap: 8px; padding: 8px 2px; cursor: pointer; list-style: none; }
+    .lb-tier-head::-webkit-details-marker { display: none; }
+    .lb-tier-head::after { content: "▾"; color: var(--muted); font-size: 12px; }
+    .lb-tier details[open] > .lb-tier-head::after { content: "▴"; }
+    .lb-tier-head:focus-visible { outline: 2px solid var(--mint); outline-offset: 2px; border-radius: 6px; }
+    .lb-tier-title { flex: 1; min-width: 0; color: var(--muted); font-size: 11px; }
+    .lb-tier-count { color: var(--muted); font-size: 11px; white-space: nowrap; }
+    .lb-tier-list { display: grid; gap: 5px; margin: 0 0 8px; padding: 0; list-style: none; }
+    .lb-row {
+      display: grid;
+      grid-template-columns: 52px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 10px;
+      min-height: 38px;
+      padding: 0 11px;
+      border: 1px solid rgb(128 157 166 / 10%);
+      border-radius: 9px;
+      background: rgb(5 12 17 / 35%);
+      font-variant-numeric: tabular-nums;
+    }
+    .lb-row-you { border-color: rgb(106 255 197 / 45%); background: rgb(106 255 197 / 9%); }
+    .lb-row-gap { margin-top: 8px; }
+    .lb-rank { color: var(--muted); font-size: 12px; font-weight: 650; white-space: nowrap; }
+    .lb-name { overflow: hidden; color: var(--text); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+    .lb-you-tag {
+      margin-left: 6px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--mint);
+      color: #062016;
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: .04em;
+    }
+    @media (prefers-color-scheme: light) { .lb-you-tag { color: #fff; } }
 
     .mode-description {
       margin: 0;
@@ -1009,6 +1085,14 @@
                 <h2 id="overlay-title">Ready when you are</h2>
                 <p id="overlay-copy">Guide the glow, collect the energy, and see how long you can last.</p>
                 <div class="rank-badge earned-badge" id="earned-badge" hidden></div>
+                <div class="rank-plate" id="rank-plate" hidden>
+                  <div class="rank-plate-top"><span class="rank-plate-tier" id="plate-tier"></span><span class="rank-plate-title" id="plate-title"></span></div>
+                  <div class="rank-plate-row">
+                    <div><span class="rank-plate-label">Score</span><span class="rank-plate-value" id="plate-score"></span></div>
+                    <div><span class="rank-plate-label">Rank</span><span class="rank-plate-value" id="plate-rank"></span></div>
+                  </div>
+                  <p class="rank-plate-note" id="plate-note"></p>
+                </div>
                 <form id="score-form" hidden>
                   <label for="nickname">Choose a nickname</label>
                   <div class="score-entry">
@@ -1090,6 +1174,12 @@
             <button class="leaderboard-mode-tab" type="button" data-leaderboard-mode="obstacles" aria-pressed="false">Obstacles</button>
             <button class="leaderboard-mode-tab" type="button" data-leaderboard-mode="multiplayer" aria-pressed="false">Multiplayer</button>
           </div>
+          <div class="leaderboard-level-tabs" id="leaderboard-level-tabs" role="group" aria-label="Endless level">
+            <button class="leaderboard-mode-tab" type="button" data-leaderboard-level="easy" aria-pressed="false">JEE Main</button>
+            <button class="leaderboard-mode-tab" type="button" data-leaderboard-level="medium" aria-pressed="false">JEE Advanced</button>
+            <button class="leaderboard-mode-tab" type="button" data-leaderboard-level="hard" aria-pressed="false">Advanced Booster</button>
+          </div>
+          <div class="leaderboard-you" id="leaderboard-you" hidden></div>
           <ol class="leaderboard-list" id="leaderboard-list" aria-live="polite"></ol>
           <p class="leaderboard-message" id="leaderboard-message" role="status">Open leaderboard to load current rankings.</p>
           <p class="leaderboard-note">No sign-in required. Nicknames and scores are public. <a href="./privacy.html">Privacy</a></p>
@@ -1324,7 +1414,7 @@
         return token;
       }
 
-      async function loadLeaderboard() {
+      async function loadLeaderboardLegacy() {
         const requestId = ++leaderboardRequestId;
         const requestedMode = leaderboardMode;
         const multiplayer = requestedMode === "multiplayer";
@@ -2749,6 +2839,7 @@
       let shareBusy = false;
 
       function hideShare() {
+        hidePlate();
         shareButton.hidden = true;
       }
 
@@ -2758,7 +2849,7 @@
         shareButton.hidden = partySession !== null || score <= 0;
       }
 
-      function buildShareCard() {
+      function buildShareCardLegacy() {
         const W = 1080;
         const H = 1920;
         const card = document.createElement("canvas");
@@ -2801,7 +2892,7 @@
         g.fillText("THE SNAKES OF JEE", W / 2, 150);
         g.fillStyle = "#82929d";
         g.font = `600 32px ${font}`;
-        g.fillText(`${modeLabels[activeMode].toUpperCase()}${activeMode === "endless" ? " · " + LEVELS[activeLevel].name.toUpperCase() : ""} MODE`, W / 2, 205);
+        g.fillText(`${modeLabels[activeMode].toUpperCase()}${activeMode === "endless" ? " · " + LEVELS[runLevel].name.toUpperCase() : ""} MODE`, W / 2, 205);
 
         g.font = `700 46px ${font}`;
         g.fillText("I SCORED", W / 2, 380);
@@ -2868,7 +2959,7 @@
           const blob = await new Promise((resolve) => card.toBlob(resolve, "image/png"));
           if (!blob) throw new Error("Couldn't create the image.");
           const file = new File([blob], `snakes-of-jee-${score}.png`, { type: "image/png" });
-          const caption = `I scored ${score} in The Snakes of JEE 🐍 (${getScoreBadge(score).name} rank). Can you beat me? ${SHARE_URL}`;
+          const caption = `I scored ${score} in The Snakes of JEE 🐍 (${getScoreBadge(score).name}${lastRankInfo ? " · rank " + rankText(lastRankInfo) : ""}). Can you beat me? ${SHARE_URL}`;
           if (navigator.canShare && navigator.canShare({ files: [file] })) {
             await navigator.share({ files: [file], title: "The Snakes of JEE", text: caption });
           } else {
@@ -2955,6 +3046,574 @@
       });
       /* ===== end Levels ===== */
 
+      /* ===== Leaderboard v2 ===== */
+      const TIER_ORDER = ["god", "immortal", "platinum", "diamond", "gold", "silver", "bronze", "bot"];
+      const LEVEL_DB_MODES = { easy: "endless_easy", medium: "endless", hard: "endless_hard" };
+      const leaderboardLevelTabs = document.querySelector("#leaderboard-level-tabs");
+      const leaderboardLevelButtons = document.querySelectorAll("[data-leaderboard-level]");
+      const leaderboardYou = document.querySelector("#leaderboard-you");
+      let leaderboardLevel = activeLevel;
+      let runLevel = activeLevel;
+
+      function dbModeOf(mode, lvl) {
+        return mode === "endless" ? LEVEL_DB_MODES[lvl] : mode;
+      }
+
+      function assignRanks(entries) {
+        let previous = null;
+        let rank = 0;
+        entries.forEach((entry, index) => {
+          if (entry.score !== previous) rank = index + 1;
+          previous = entry.score;
+          entry.rank = rank;
+        });
+      }
+
+      function groupByTier(entries) {
+        const groups = new Map(TIER_ORDER.map((key) => [key, []]));
+        entries.forEach((entry) => groups.get(getScoreBadge(entry.score).level).push(entry));
+        return groups;
+      }
+
+      function nextTierFor(value) {
+        const start = Number(value);
+        const current = getScoreBadge(start).level;
+        for (let s = start + 1; s <= start + 2000; s += 1) {
+          const badge = getScoreBadge(s);
+          if (badge.level !== current) return { name: badge.name, needed: s - start };
+        }
+        return null;
+      }
+
+      function escapeLike(text) {
+        return text.replace(/[\\%_]/g, "\\$&").replace(/\*/g, "_");
+      }
+
+      function syncLeaderboardTabs() {
+        leaderboardModeButtons.forEach((button) => {
+          button.setAttribute("aria-pressed", String(button.dataset.leaderboardMode === leaderboardMode));
+        });
+        leaderboardLevelTabs.hidden = leaderboardMode !== "endless";
+        leaderboardLevelButtons.forEach((button) => {
+          button.setAttribute("aria-pressed", String(button.dataset.leaderboardLevel === leaderboardLevel));
+        });
+        const month = new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date());
+        const label = leaderboardMode === "endless"
+          ? `Endless · ${LEVELS[leaderboardLevel].name}`
+          : modeLabels[leaderboardMode];
+        leaderboardModeDescription.textContent = `${label} · ranked by tier · ${month}`;
+      }
+
+      function buildLeaderboardRow(entry, tierKey, isMe, gap) {
+        const row = document.createElement("li");
+        row.className = "lb-row" + (isMe ? " lb-row-you" : "") + (gap ? " lb-row-gap" : "");
+        const rank = document.createElement("span");
+        rank.className = "lb-rank";
+        rank.textContent = entry.rank ? (tierKey === "god" ? `AIR ${entry.rank}` : `#${entry.rank}`) : "–";
+        const name = document.createElement("span");
+        name.className = "lb-name";
+        name.textContent = entry.nickname;
+        if (isMe) {
+          const tag = document.createElement("span");
+          tag.className = "lb-you-tag";
+          tag.textContent = "YOU";
+          name.append(tag);
+        }
+        const scoreBox = document.createElement("span");
+        scoreBox.className = "leaderboard-scores";
+        const month = document.createElement("span");
+        month.className = "leaderboard-score";
+        month.textContent = Number(entry.score).toLocaleString();
+        const allTime = document.createElement("span");
+        allTime.className = "leaderboard-all-time-score";
+        allTime.textContent = `all-time ${Number(entry.all_time_score).toLocaleString()}`;
+        scoreBox.append(month, allTime);
+        row.append(rank, name, scoreBox);
+        return row;
+      }
+
+      function renderLeaderboard(scores, mine, myName) {
+        leaderboardList.replaceChildren();
+        const everyone = mine && mine.outside ? scores.concat([mine]) : scores;
+        const groups = groupByTier(everyone);
+        const myTier = mine ? getScoreBadge(mine.score).level : null;
+        const isMe = (entry) => Boolean(myName) && entry.nickname.toLowerCase() === myName.toLowerCase();
+        let shown = 0;
+        TIER_ORDER.forEach((tierKey) => {
+          const entries = groups.get(tierKey);
+          if (!entries.length) return;
+          const item = document.createElement("li");
+          item.className = "lb-tier";
+          const details = document.createElement("details");
+          details.open = shown < 2 || tierKey === myTier;
+          shown += 1;
+          const summary = document.createElement("summary");
+          summary.className = "lb-tier-head";
+          const badge = document.createElement("span");
+          badge.className = `rank-badge rank-badge-${tierKey}`;
+          badge.textContent = getScoreBadge(entries[0].score).name;
+          const title = document.createElement("span");
+          title.className = "lb-tier-title";
+          title.textContent = JEE_TITLES[tierKey];
+          const count = document.createElement("span");
+          count.className = "lb-tier-count";
+          count.textContent = `${entries.length} ${entries.length === 1 ? "player" : "players"}`;
+          summary.append(badge, title, count);
+          const list = document.createElement("ol");
+          list.className = "lb-tier-list";
+          entries.forEach((entry) => list.append(buildLeaderboardRow(entry, tierKey, isMe(entry), Boolean(entry.outside))));
+          details.append(summary, list);
+          item.append(details);
+          leaderboardList.append(item);
+        });
+      }
+
+      function renderYouCard(mine) {
+        leaderboardYou.replaceChildren();
+        if (!mine) {
+          leaderboardYou.hidden = true;
+          return;
+        }
+        const badge = getScoreBadge(mine.score);
+        const next = nextTierFor(mine.score);
+        const top = document.createElement("div");
+        top.className = "lb-you-top";
+        const label = document.createElement("span");
+        label.className = "lb-you-label";
+        label.textContent = "Your rank";
+        const pill = document.createElement("span");
+        pill.className = `rank-badge rank-badge-${badge.level}`;
+        pill.textContent = badge.name;
+        top.append(label, pill);
+        const big = document.createElement("div");
+        big.className = "lb-you-rank";
+        big.textContent = mine.rank ? (badge.level === "god" ? `AIR ${mine.rank}` : `#${mine.rank}`) : "–";
+        const meta = document.createElement("div");
+        meta.className = "lb-you-meta";
+        meta.textContent = `${Number(mine.score).toLocaleString()} this month · ${JEE_TITLES[badge.level]}. ` +
+          (next ? `${next.needed} more points to ${next.name}.` : "You're in the top tier. 🏆");
+        leaderboardYou.append(top, big, meta);
+        leaderboardYou.hidden = false;
+      }
+
+      async function findOutsideEntry(build, myName) {
+        try {
+          const found = await fetch(build({ nickname: `ilike.${escapeLike(myName)}`, limit: "1" }), { headers: supabaseHeaders() });
+          if (!found.ok) return null;
+          const rows = await found.json();
+          const entry = Array.isArray(rows) ? rows[0] : null;
+          if (!entry) return null;
+          entry.outside = true;
+          entry.rank = null;
+          const better = await fetch(
+            build({ select: "id", score: `gt.${entry.score}`, limit: "1" }),
+            { headers: supabaseHeaders({ Prefer: "count=exact" }) }
+          );
+          const total = Number((better.headers.get("content-range") || "").split("/")[1]);
+          if (better.ok && Number.isFinite(total)) entry.rank = total + 1;
+          return entry;
+        } catch {
+          return null;
+        }
+      }
+
+      async function loadLeaderboard() {
+        const requestId = ++leaderboardRequestId;
+        const requestedMode = leaderboardMode;
+        const multiplayer = requestedMode === "multiplayer";
+        const dbMode = dbModeOf(requestedMode, leaderboardLevel);
+        syncLeaderboardTabs();
+        if (!hasSupabaseConfig()) {
+          leaderboardList.replaceChildren();
+          leaderboardYou.hidden = true;
+          leaderboardMessage.textContent = "Connect a Supabase project to load the global leaderboard. Setup steps are in README.md.";
+          return [];
+        }
+
+        leaderboardMessage.textContent = "Loading scores…";
+        try {
+          const path = multiplayer ? "/rest/v1/snake_party_monthly_leaderboard" : "/rest/v1/snake_monthly_leaderboard";
+          const build = (extra) => {
+            const url = new URL(path, SUPABASE_URL);
+            const query = { select: "id,nickname,score,all_time_score,created_at", ...extra };
+            if (!multiplayer) query.mode = `eq.${dbMode}`;
+            url.search = new URLSearchParams(query).toString();
+            return url;
+          };
+          const response = await fetch(build({ order: "score.desc,created_at.asc", limit: "100" }), { headers: supabaseHeaders() });
+          if (!response.ok) {
+            const details = await response.text();
+            if (details.includes("PGRST205")) {
+              throw new Error("Run supabase/monthly-leaderboards.sql in the Supabase SQL Editor to enable monthly rankings.");
+            }
+            throw new Error(details || `Request failed (${response.status})`);
+          }
+          const scores = await response.json();
+          if (!Array.isArray(scores)) throw new Error("Supabase returned an invalid leaderboard response.");
+          if (requestId !== leaderboardRequestId) return [];
+          assignRanks(scores);
+
+          const myName = (localStorage.getItem(multiplayer ? TEAM_NAME_KEY : "neon-snake-nickname") || "").trim();
+          let mine = myName
+            ? scores.find((entry) => entry.nickname.toLowerCase() === myName.toLowerCase()) || null
+            : null;
+          if (myName && !mine) mine = await findOutsideEntry(build, myName);
+          if (requestId !== leaderboardRequestId) return [];
+
+          renderYouCard(mine);
+          renderLeaderboard(scores, mine, myName);
+          leaderboardMessage.textContent = scores.length
+            ? ""
+            : "No scores this month yet. Be the first to make the leaderboard!";
+          return scores;
+        } catch (error) {
+          if (requestId !== leaderboardRequestId) return [];
+          leaderboardList.replaceChildren();
+          leaderboardYou.hidden = true;
+          leaderboardMessage.textContent = `Couldn't load the leaderboard: ${error.message}`;
+          return [];
+        }
+      }
+
+      leaderboardLevelButtons.forEach((button) => {
+        button.addEventListener("click", () => {
+          leaderboardLevel = button.dataset.leaderboardLevel;
+          syncLeaderboardTabs();
+          if (leaderboardDetails.open) void loadLeaderboard();
+        });
+      });
+      /* ===== end Leaderboard v2 ===== */
+
+      /* ===== Scorecard v2 ===== */
+      const CARD_FONT = 'Inter, system-ui, "Segoe UI", Arial, sans-serif';
+      const TIER_STYLES = {
+        bot: { a: "#6b7782", b: "#46525c" },
+        bronze: { a: "#ad602a", b: "#85461f" },
+        silver: { a: "#e9eff2", b: "#b7c5cc" },
+        gold: { a: "#ffd35e", b: "#e5a820" },
+        diamond: { a: "#4f68e0", b: "#3a4fc0" },
+        platinum: { a: "#56c8ee", b: "#2f9fcb" },
+        immortal: { a: "#35d8c3", b: "#1fae9c" },
+        god: { a: "#8f55e0", b: "#5e2fae" }
+      };
+      const plate = document.querySelector("#rank-plate");
+      const plateTier = document.querySelector("#plate-tier");
+      const plateTitle = document.querySelector("#plate-title");
+      const plateScore = document.querySelector("#plate-score");
+      const plateRank = document.querySelector("#plate-rank");
+      const plateNote = document.querySelector("#plate-note");
+      let lastRankInfo = null;
+      let plateLoading = false;
+      let plateToken = 0;
+
+      function channel(c) {
+        const v = c / 255;
+        return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4);
+      }
+
+      function luminance(hex) {
+        const n = parseInt(hex.slice(1), 16);
+        return .2126 * channel((n >> 16) & 255) + .7152 * channel((n >> 8) & 255) + .0722 * channel(n & 255);
+      }
+
+      function contrastRatio(a, b) {
+        return (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
+      }
+
+      function tierStyle(level) {
+        const s = TIER_STYLES[level] || TIER_STYLES.bot;
+        const la = luminance(s.a);
+        const lb = luminance(s.b);
+        const dark = luminance("#0b1116");
+        const white = Math.min(contrastRatio(1, la), contrastRatio(1, lb));
+        const black = Math.min(contrastRatio(dark, la), contrastRatio(dark, lb));
+        return { a: s.a, b: s.b, ink: white >= black ? "#ffffff" : "#0b1116" };
+      }
+
+      function tierIndex(level) {
+        return TIER_ORDER.length - TIER_ORDER.indexOf(level);
+      }
+
+      function boardName() {
+        return activeMode === "endless" ? LEVELS[runLevel].name : modeLabels[activeMode];
+      }
+
+      function rankText(info) {
+        if (!info) return null;
+        return getScoreBadge(info.best).level === "god" ? `AIR ${info.rank}` : `#${info.rank}`;
+      }
+
+      async function fetchMyRank(dbMode) {
+        const name = (localStorage.getItem("neon-snake-nickname") || "").trim();
+        if (!name || !hasSupabaseConfig()) return null;
+        const build = (extra) => {
+          const url = new URL("/rest/v1/snake_monthly_leaderboard", SUPABASE_URL);
+          url.search = new URLSearchParams({ select: "id,nickname,score", mode: `eq.${dbMode}`, ...extra }).toString();
+          return url;
+        };
+        try {
+          const found = await fetch(build({ nickname: `ilike.${escapeLike(name)}`, limit: "1" }), { headers: supabaseHeaders() });
+          if (!found.ok) return null;
+          const rows = await found.json();
+          const entry = Array.isArray(rows) ? rows[0] : null;
+          if (!entry) return null;
+          const better = await fetch(
+            build({ select: "id", score: `gt.${entry.score}`, limit: "1" }),
+            { headers: supabaseHeaders({ Prefer: "count=exact" }) }
+          );
+          const total = Number((better.headers.get("content-range") || "").split("/")[1]);
+          if (!better.ok || !Number.isFinite(total)) return null;
+          return { rank: total + 1, best: Number(entry.score) };
+        } catch {
+          return null;
+        }
+      }
+
+      function hidePlate() {
+        plateToken += 1;
+        plate.hidden = true;
+      }
+
+      function renderPlate() {
+        if (partySession || score <= 0 || state !== "over") {
+          plate.hidden = true;
+          return;
+        }
+        const badge = getScoreBadge(score);
+        const st = tierStyle(badge.level);
+        plate.style.setProperty("--tier-a", st.a);
+        plate.style.setProperty("--tier-b", st.b);
+        plate.style.setProperty("--tier-ink", st.ink);
+        plateTier.textContent = badge.name;
+        plateTitle.textContent = JEE_TITLES[badge.level];
+        plateScore.textContent = Number(score).toLocaleString();
+        const info = lastRankInfo;
+        plateRank.textContent = rankText(info) || "–";
+        if (plateLoading) plateNote.textContent = "Checking your rank…";
+        else if (!info) plateNote.textContent = "Submit your score to get ranked.";
+        else if (score > info.best) plateNote.textContent = "New personal best! Submit your score to update your rank.";
+        else plateNote.textContent = `${boardName()} board · this month`;
+        earnedBadge.hidden = true;
+        plate.hidden = false;
+      }
+
+      async function refreshRankPlate() {
+        const token = ++plateToken;
+        lastRankInfo = null;
+        plateLoading = Boolean((localStorage.getItem("neon-snake-nickname") || "").trim());
+        renderPlate();
+        if (!plateLoading) return;
+        const info = await fetchMyRank(dbModeOf(activeMode, runLevel));
+        if (token !== plateToken) return;
+        lastRankInfo = info;
+        plateLoading = false;
+        renderPlate();
+      }
+
+      function chamfer(g, x, y, w, h, c) {
+        g.beginPath();
+        g.moveTo(x + c, y);
+        g.lineTo(x + w, y);
+        g.lineTo(x + w, y + h - c);
+        g.lineTo(x + w - c, y + h);
+        g.lineTo(x, y + h);
+        g.lineTo(x, y + c);
+        g.closePath();
+      }
+
+      function slant(g, x, y, w, h, s) {
+        g.beginPath();
+        g.moveTo(x + s, y);
+        g.lineTo(x + w, y);
+        g.lineTo(x + w - s, y + h);
+        g.lineTo(x, y + h);
+        g.closePath();
+      }
+
+      function fitSize(g, text, size, maxW, style) {
+        g.font = `${style} ${size}px ${CARD_FONT}`;
+        const w = g.measureText(text).width;
+        return w > maxW ? Math.floor(size * maxW / w) : size;
+      }
+
+      function buildShareCard() {
+        const W = 1080;
+        const H = 1920;
+        const card = document.createElement("canvas");
+        card.width = W;
+        card.height = H;
+        const g = card.getContext("2d");
+        const badge = getScoreBadge(score);
+        const st = tierStyle(badge.level);
+        const ink = st.ink;
+        const rgb = ink === "#ffffff" ? "255,255,255" : "11,17,22";
+        const inkA = (a) => `rgba(${rgb},${a})`;
+        const inverse = ink === "#ffffff" ? "#0b1116" : "#ffffff";
+        const F = CARD_FONT;
+        const name = badge.name.toUpperCase();
+        const info = lastRankInfo;
+
+        const bg = g.createLinearGradient(0, 0, W, H);
+        bg.addColorStop(0, st.a);
+        bg.addColorStop(1, st.b);
+        g.fillStyle = bg;
+        g.fillRect(0, 0, W, H);
+
+        g.save();
+        g.strokeStyle = inkA(.07);
+        g.lineWidth = 28;
+        for (let x = -H; x < W; x += 96) {
+          g.beginPath();
+          g.moveTo(x, H);
+          g.lineTo(x + H, 0);
+          g.stroke();
+        }
+        g.restore();
+
+        g.save();
+        g.translate(W - 36, 1560);
+        g.rotate(-Math.PI / 2);
+        const wm = fitSize(g, name, 330, 1380, "italic 900");
+        g.font = `italic 900 ${wm}px ${F}`;
+        g.fillStyle = inkA(.06);
+        g.textAlign = "left";
+        g.fillText(name, 0, 0);
+        g.restore();
+
+        g.textBaseline = "alphabetic";
+        g.textAlign = "left";
+        g.fillStyle = ink;
+        g.font = `800 32px ${F}`;
+        g.letterSpacing = "7px";
+        g.fillText("THE SNAKES OF JEE", 80, 118);
+        const chip = boardName().toUpperCase();
+        g.font = `800 26px ${F}`;
+        g.letterSpacing = "4px";
+        const cw = g.measureText(chip).width + 90;
+        slant(g, W - 80 - cw, 78, cw, 60, 22);
+        g.fillStyle = ink;
+        g.fill();
+        g.fillStyle = inverse;
+        g.textAlign = "center";
+        g.fillText(chip, W - 80 - cw / 2, 117);
+        g.letterSpacing = "0px";
+        g.fillStyle = inkA(.35);
+        g.fillRect(80, 170, W - 160, 3);
+
+        const cx = W / 2;
+        const cy = 450;
+        const R = 200;
+        const hex = (r) => {
+          g.beginPath();
+          for (let k = 0; k < 6; k += 1) {
+            const a = Math.PI / 180 * (60 * k - 90);
+            const px = cx + r * Math.cos(a);
+            const py = cy + r * Math.sin(a);
+            if (k) g.lineTo(px, py);
+            else g.moveTo(px, py);
+          }
+          g.closePath();
+        };
+        hex(R);
+        g.fillStyle = inkA(.13);
+        g.fill();
+        g.lineWidth = 10;
+        g.strokeStyle = ink;
+        g.stroke();
+        hex(R - 30);
+        g.lineWidth = 3;
+        g.strokeStyle = inkA(.45);
+        g.stroke();
+        const n = tierIndex(badge.level);
+        const gap = 34;
+        const top = cy - (n - 1) * gap / 2;
+        g.strokeStyle = ink;
+        g.lineWidth = 18;
+        g.lineJoin = "miter";
+        for (let i = 0; i < n; i += 1) {
+          const y = top + i * gap;
+          g.beginPath();
+          g.moveTo(cx - 96, y + 26);
+          g.lineTo(cx, y - 26);
+          g.lineTo(cx + 96, y + 26);
+          g.stroke();
+        }
+
+        g.textAlign = "center";
+        g.fillStyle = ink;
+        const ns = fitSize(g, name, 190, 900, "italic 900");
+        g.font = `italic 900 ${ns}px ${F}`;
+        g.fillText(name, W / 2, 815);
+        g.font = `700 40px ${F}`;
+        g.letterSpacing = "10px";
+        g.fillStyle = inkA(.85);
+        g.fillText(JEE_TITLES[badge.level].toUpperCase(), W / 2, 885);
+        g.letterSpacing = "0px";
+
+        const py = 955;
+        const ph = 230;
+        [80, 570].forEach((px) => {
+          slant(g, px, py, 430, ph, 36);
+          g.fillStyle = inkA(.14);
+          g.fill();
+          g.lineWidth = 4;
+          g.strokeStyle = inkA(.6);
+          g.stroke();
+        });
+        g.textAlign = "left";
+        g.font = `700 26px ${F}`;
+        g.letterSpacing = "6px";
+        g.fillStyle = inkA(.85);
+        g.fillText("SCORE", 130, py + 56);
+        g.fillText("RANK", 620, py + 56);
+        g.letterSpacing = "0px";
+        g.fillStyle = ink;
+        const scoreText = Number(score).toLocaleString();
+        const ss = fitSize(g, scoreText, 130, 330, "italic 900");
+        g.font = `italic 900 ${ss}px ${F}`;
+        g.fillText(scoreText, 130, py + 170);
+        const rank = rankText(info) || "UNRANKED";
+        const rs = fitSize(g, rank, info ? 130 : 64, 330, "italic 900");
+        g.font = `italic 900 ${rs}px ${F}`;
+        g.fillText(rank, 620, py + 170);
+        g.fillStyle = inkA(.85);
+        g.font = `600 24px ${F}`;
+        g.fillText("THIS RUN", 130, py + 210);
+        const boardText = `${boardName().toUpperCase()} BOARD`;
+        const bs = fitSize(g, boardText, 24, 330, "600");
+        g.font = `600 ${bs}px ${F}`;
+        g.fillText(boardText, 620, py + 210);
+
+        const aspect = canvas.width / canvas.height;
+        const bh = Math.min(440, 920 / aspect);
+        const bw = bh * aspect;
+        const bx = (W - bw) / 2;
+        const by = 1245;
+        chamfer(g, bx - 10, by - 10, bw + 20, bh + 20, 34);
+        g.fillStyle = ink;
+        g.fill();
+        g.save();
+        chamfer(g, bx, by, bw, bh, 26);
+        g.clip();
+        g.drawImage(canvas, bx, by, bw, bh);
+        g.restore();
+        g.textAlign = "center";
+        g.fillStyle = inkA(.85);
+        g.font = `700 24px ${F}`;
+        g.letterSpacing = "8px";
+        g.fillText("FINAL BOARD", W / 2, by + bh + 50);
+        g.letterSpacing = "0px";
+
+        g.fillStyle = ink;
+        g.font = `italic 900 64px ${F}`;
+        g.fillText("CAN YOU BEAT ME?", W / 2, 1834);
+        g.fillStyle = inkA(.85);
+        g.font = `600 30px ${F}`;
+        g.fillText(SHARE_URL.replace("https://", ""), W / 2, 1886);
+        return card;
+      }
+      /* ===== end Scorecard v2 ===== */
+
       function randomFood() {
         const available = [];
         for (let x = 0; x < columns; x += 1) {
@@ -3004,6 +3663,7 @@
         scoreSubmitting = false;
         scoreSubmitted = false;
         activeLevel = levelSelect.value;
+        runLevel = activeLevel;
         interval = (modeSelect.value === "endless" ? LEVELS[activeLevel] : LEVELS.medium).start;
         activeMode = modeSelect.value;
         best = bestScores[activeMode];
@@ -3319,6 +3979,7 @@
         overlay.hidden = false;
         announcer.textContent = `Game over. Your score is ${score}.`;
         showShare();
+        refreshRankPlate();
       }
 
       function pauseGame() {
@@ -3390,7 +4051,7 @@
               p_nickname: nickname,
               p_score: score,
               p_owner_token: getPlayerToken(),
-              p_mode: activeMode
+              p_mode: dbModeOf(activeMode, runLevel)
             })
           });
           const result = await response.json();
@@ -3406,6 +4067,7 @@
           localStorage.setItem("neon-snake-nickname", nickname);
           scoreSubmitted = true;
           leaderboardMode = activeMode;
+          leaderboardLevel = runLevel;
           updateLeaderboardModeDisplay();
           const scores = await loadLeaderboard();
           let confirmation;
@@ -3419,7 +4081,7 @@
               ? null
               : scores.filter((entry) => entry.score > playerBest.score).length + 1;
             confirmation = !rank
-              ? "Score submitted! Your best is outside the top 10."
+              ? "Score submitted! Your best is outside the top 100."
               : playerBest.score > score
                 ? `Your best score is still ${playerBest.score}, ranked #${rank}.`
                 : `Score saved! You're ranked #${rank}.`;
@@ -3428,6 +4090,7 @@
           scoreForm.hidden = true;
           overlayCopy.textContent = `You scored ${score}. ${confirmation}`;
           announcer.textContent = confirmation;
+          void refreshRankPlate();
         } catch (error) {
           scoreSubmitStatus.textContent = `Couldn't submit your score: ${error.message}`;
         } finally {
